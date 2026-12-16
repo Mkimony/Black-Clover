@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  }
+
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: #07080e;
+    color: #f5efe0;
+    user-select: none;
+  }
+}
+
+.font-display {
+  font-family: 'Cinzel', Georgia, serif;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.speed-lines {
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 5deg,
+    rgba(255, 255, 255, 0.55) 5deg 5.6deg
+  );
+  -webkit-mask-image: radial-gradient(circle, transparent 34%, #000 84%);
+  mask-image: radial-gradient(circle, transparent 34%, #000 84%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speed-lines {
+    display: none !important;
+  }
+}

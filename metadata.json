@@ -1,0 +1,8 @@
+{
+  "name": "Remix Black Clover: Asta’s Vow",
+  "description": "An interactive 3D anime action story across Hage Village and the Royal Capital with Anti-Magic sword combat, chain-magic parry mechanics, and cinematic chapters.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
