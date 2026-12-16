@@ -89,12 +89,14 @@ export class ChainMagicSystem {
     emissiveIntensity: 0.5,
   });
   private circleTex: THREE.CanvasTexture;
+  private outerCircleTex: THREE.CanvasTexture;
   private tipGlowTex: THREE.CanvasTexture;
   private scene: THREE.Scene;
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
-    this.circleTex = createMagicCircleTexture('#b66eff', '#ff477e');
+    this.circleTex = createMagicCircleTexture('#c074ff', '#ff477e', 'chain', 4);
+    this.outerCircleTex = createMagicCircleTexture('#ff5588', '#b66eff', 'chain', 4);
     this.tipGlowTex = createRadialGlowTexture('rgba(200, 140, 255, 0.95)', 'rgba(200, 140, 255, 0)');
   }
 
@@ -106,7 +108,21 @@ export class ChainMagicSystem {
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    return new THREE.Mesh(new THREE.CircleGeometry(radius, 32), mat);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(radius, 36), mat);
+    const outer = new THREE.Mesh(
+      new THREE.RingGeometry(radius * 0.82, radius * 1.18, 36),
+      new THREE.MeshBasicMaterial({
+        map: this.outerCircleTex,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+      }),
+    );
+    outer.position.z = 0.01;
+    inner.add(outer);
+    return inner;
   }
 
   /**
@@ -122,7 +138,7 @@ export class ChainMagicSystem {
     const group = new THREE.Group();
     const origin = new THREE.Vector3(originX, 1.45, originZ);
 
-    const circle = this.createCircleMesh(1.15);
+    const circle = this.createCircleMesh(1.22);
     circle.position.copy(origin);
     circle.lookAt(targetX, 1.35, targetZ);
     circle.scale.setScalar(0.01);
@@ -200,7 +216,7 @@ export class ChainMagicSystem {
    */
   public spawnEruption(x: number, z: number) {
     const group = new THREE.Group();
-    const circle = this.createCircleMesh(1.75);
+    const circle = this.createCircleMesh(1.88);
     circle.position.set(0, 0.08, 0);
     circle.rotation.x = -Math.PI / 2;
     group.add(circle);
@@ -386,6 +402,10 @@ export class ChainMagicSystem {
         const k = Math.min(1, c.t / 0.55);
         c.circle.scale.setScalar(Math.max(0.01, k));
         c.circle.rotation.z += wd * 5;
+        if (c.circle.children[0]) {
+          c.circle.children[0].rotation.z -= wd * 8;
+          ((c.circle.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = k * 0.72;
+        }
         (c.circle.material as THREE.MeshBasicMaterial).opacity = k * 0.9;
         c.tipGroup.visible = true;
 
@@ -402,6 +422,7 @@ export class ChainMagicSystem {
       } else if (c.state === 1) {
         // Active 3D Homing Chase with serpentine slither!
         c.circle.rotation.z += wd * 8;
+        if (c.circle.children[0]) c.circle.children[0].rotation.z -= wd * 11;
         const toAsta = targetWorld.clone().sub(c.headPos);
         const dist = toAsta.length();
         if (dist > 0.05) {
@@ -453,6 +474,9 @@ export class ChainMagicSystem {
         c.links.forEach((lk) => lk.scale.set(1.45 * fade, 0.92 * fade, 0.92 * fade));
         c.tipGroup.scale.setScalar(fade);
         (c.circle.material as THREE.MeshBasicMaterial).opacity = fade * 0.9;
+        if (c.circle.children[0]) {
+          ((c.circle.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = fade * 0.72;
+        }
         if (c.t >= 0.32) {
           this.scene.remove(c.group);
           this.chains.splice(i, 1);
@@ -467,7 +491,12 @@ export class ChainMagicSystem {
 
       if (e.t < 0.85) {
         e.circle.rotation.z += wd * 4.5;
-        (e.circle.material as THREE.MeshBasicMaterial).opacity = 0.35 + 0.35 * Math.sin(e.t * 24);
+        if (e.circle.children[0]) e.circle.children[0].rotation.z -= wd * 7;
+        const pulseOp = 0.35 + 0.35 * Math.sin(e.t * 24);
+        (e.circle.material as THREE.MeshBasicMaterial).opacity = pulseOp;
+        if (e.circle.children[0]) {
+          ((e.circle.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = pulseOp * 0.8;
+        }
         e.spikes.forEach((sk) => sk.scale.set(1, 0.05 + 0.1 * e.t, 1));
       } else {
         if (!e.erupted) {
@@ -485,6 +514,10 @@ export class ChainMagicSystem {
           });
         });
         (e.circle.material as THREE.MeshBasicMaterial).opacity = 0.85 * fade;
+        if (e.circle.children[0]) {
+          e.circle.children[0].rotation.z -= wd * 7;
+          ((e.circle.children[0] as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.65 * fade;
+        }
 
         if (!e.hit && !opts.locked && e.t < 1.32) {
           const dist = Math.hypot(astaZ - e.x, -astaX - e.z);

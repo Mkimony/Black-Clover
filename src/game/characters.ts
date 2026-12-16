@@ -1,6 +1,13 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { createVoxelFaceTexture } from './textures';
+import {
+  createDemonBladeTexture,
+  createGrimoirePageTexture,
+  createMagicCircleTexture,
+  createRadialGlowTexture,
+  createVoxelFaceTexture,
+  MagicSigilVariant,
+} from './textures';
 import { CharacterRig } from './types';
 
 export type VoxelHairStyle = 'spiky' | 'back' | 'side' | 'long' | 'pompadour' | 'none';
@@ -36,7 +43,7 @@ export interface VoxelCharacterSpec {
   scale?: number;
 }
 
-function mat(color: number, roughness = 0.78, metalness = 0.04, doubleSide = false): THREE.MeshStandardMaterial {
+function mat(color: number, roughness = 0.76, metalness = 0.04, doubleSide = false): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({
     color,
     roughness,
@@ -45,18 +52,16 @@ function mat(color: number, roughness = 0.78, metalness = 0.04, doubleSide = fal
   });
 }
 
-function addBox(
+function addMeshPart(
   parent: THREE.Object3D,
-  w: number,
-  h: number,
-  d: number,
+  geo: THREE.BufferGeometry,
   material: THREE.Material | THREE.Material[],
   x = 0,
   y = 0,
   z = 0,
   castShadow = true,
 ): THREE.Mesh {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  const m = new THREE.Mesh(geo, material);
   m.position.set(x, y, z);
   m.castShadow = castShadow;
   m.receiveShadow = true;
@@ -69,8 +74,9 @@ function hexStr(c: number): string {
 }
 
 /**
- * Builds Asta's Demon-Slayer Sword as a multi-part composite group
- * with beveled dark-iron broadblade, fuller ridge, Anti-Magic aura edge, and bronze guard.
+ * Remade Demon-Slayer Sword: broad, battle-worn greatsword with stepped Demon-Slayer silhouette,
+ * planar-mapped obsidian-iron blade texture, raised fuller ridge, gleaming bevel rails,
+ * winged tarnished-bronze crossguard, ribbed leather grip, heavy pommel, and contoured Anti-Magic aura.
  */
 export function buildDemonSlayerSword(castShadow = true): {
   sword: THREE.Group;
@@ -78,85 +84,107 @@ export function buildDemonSlayerSword(castShadow = true): {
 } {
   const sword = new THREE.Group();
 
+  // Wide straight blackened-steel Demon-Slayer slab matching the anime reference
   const bladeShape = new THREE.Shape();
   bladeShape.moveTo(0, 0);
-  bladeShape.lineTo(0.185, 0.28);
-  bladeShape.lineTo(0.185, 1.72);
-  bladeShape.lineTo(-0.185, 1.72);
-  bladeShape.lineTo(-0.185, 0.28);
+  bladeShape.lineTo(0.275, 0.36);
+  bladeShape.lineTo(0.275, 1.72);
+  bladeShape.lineTo(-0.275, 1.72);
+  bladeShape.lineTo(-0.275, 0.36);
   bladeShape.closePath();
 
   const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
-    depth: 0.048,
+    depth: 0.04,
     bevelEnabled: true,
-    bevelThickness: 0.012,
-    bevelSize: 0.012,
+    bevelThickness: 0.015,
+    bevelSize: 0.018,
     bevelSegments: 2,
   });
-  bladeGeo.translate(0, 0, -0.024);
+  bladeGeo.translate(0, 0, -0.02);
 
+  // Normalize planar UVs so the mottled blackened patina & subtle bevel shading map evenly
+  const posAttr = bladeGeo.attributes.position;
+  const uvAttr = bladeGeo.attributes.uv;
+  for (let i = 0; i < posAttr.count; i++) {
+    const px = posAttr.getX(i);
+    const py = posAttr.getY(i);
+    uvAttr.setXY(
+      i,
+      THREE.MathUtils.clamp((px + 0.295) / 0.59, 0, 1),
+      THREE.MathUtils.clamp(py / 1.72, 0, 1),
+    );
+  }
+  uvAttr.needsUpdate = true;
+
+  const bladeTex = createDemonBladeTexture(4);
   const ironMat = new THREE.MeshStandardMaterial({
-    color: 0x181924,
-    roughness: 0.34,
-    metalness: 0.76,
+    map: bladeTex,
+    color: 0xffffff,
+    roughness: 0.62,
+    metalness: 0.42,
   });
   const blade = new THREE.Mesh(bladeGeo, ironMat);
-  blade.position.y = -1.78;
+  blade.position.y = -1.88;
   blade.castShadow = castShadow;
   sword.add(blade);
 
-  // Gleaming beveled cutting edge & fuller stripe
-  const edgeMat = new THREE.MeshStandardMaterial({
-    color: 0x3b3e50,
-    roughness: 0.25,
-    metalness: 0.86,
+  // Tarnished olive-bronze hardware & pronounced upper central spine extending halfway down the blade
+  const guardMat = new THREE.MeshStandardMaterial({
+    color: 0x5c5334,
+    roughness: 0.44,
+    metalness: 0.64,
   });
-  addBox(sword, 0.045, 1.56, 0.075, edgeMat, 0, -0.88, 0, false);
+  const spineMat = new THREE.MeshStandardMaterial({
+    color: 0x4b432a,
+    roughness: 0.48,
+    metalness: 0.58,
+  });
 
-  // Anti-Magic crimson-black shimmer strip along the blade
+  // Tang bridge across the slight gap below crossguard + upper bronze spine rib
+  addMeshPart(sword, new THREE.BoxGeometry(0.052, 0.94, 0.076), spineMat, 0, -0.53, 0, false);
+
+  // Contoured Anti-Magic crimson-black edge aura hugging the slab blade
+  const auraShape = new THREE.Shape();
+  auraShape.moveTo(0, -0.08);
+  auraShape.lineTo(0.35, 0.36);
+  auraShape.lineTo(0.35, 1.78);
+  auraShape.lineTo(-0.35, 1.78);
+  auraShape.lineTo(-0.35, 0.36);
+  auraShape.closePath();
+
   const auraMat = new THREE.MeshBasicMaterial({
-    color: 0xff3b4e,
+    color: 0xe62e49,
     transparent: true,
     opacity: 0.0,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  const antiAura = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 1.84), auraMat);
-  antiAura.position.set(0, -0.92, 0.042);
+  const antiAura = new THREE.Mesh(new THREE.ShapeGeometry(auraShape), auraMat);
+  antiAura.position.set(0, -1.88, 0.042);
   sword.add(antiAura);
 
-  // Tarnished olive-bronze crossguard + winged tips
-  const guardMat = new THREE.MeshStandardMaterial({
-    color: 0x5d673d,
-    roughness: 0.38,
-    metalness: 0.68,
+  // Slim straight horizontal tarnished olive-bronze crossguard + subtle central boss
+  addMeshPart(sword, new THREE.BoxGeometry(0.72, 0.048, 0.088), guardMat, 0, -0.06, 0, castShadow);
+  [-0.37, 0.37].forEach((gx) => {
+    const cap = addMeshPart(sword, new THREE.ConeGeometry(0.032, 0.08, 6), guardMat, gx, -0.06, 0, false);
+    cap.rotation.z = gx > 0 ? -Math.PI / 2 : Math.PI / 2;
   });
-  addBox(sword, 0.62, 0.1, 0.13, guardMat, 0, -0.06, 0, castShadow);
-  [-0.31, 0.31].forEach((gx) => {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), guardMat);
-    cap.position.set(gx, -0.06, 0);
-    sword.add(cap);
-  });
+  const boss = addMeshPart(sword, new THREE.CylinderGeometry(0.042, 0.042, 0.098, 8), guardMat, 0, -0.06, 0, false);
+  boss.rotation.x = Math.PI / 2;
 
-  // Wrapped leather grip + heavy pommel
-  const grip = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.044, 0.048, 0.42, 8),
-    mat(0x3a2c1e, 0.86, 0.05),
-  );
-  grip.position.y = 0.18;
-  sword.add(grip);
-
-  const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), guardMat);
-  pommel.position.y = 0.42;
-  sword.add(pommel);
+  // Long slim tarnished dark-bronze/soot-wrapped cylindrical grip + compact cap pommel
+  const gripMat = mat(0x3a3222, 0.72, 0.28);
+  addMeshPart(sword, new THREE.CylinderGeometry(0.035, 0.039, 0.48, 10), gripMat, 0, 0.2, 0, castShadow);
+  addMeshPart(sword, new THREE.CylinderGeometry(0.052, 0.042, 0.065, 8), guardMat, 0, 0.46, 0, castShadow);
 
   return { sword, antiAura };
 }
 
 /**
- * Builds a stylized Minecraft / Voxel-art articulated humanoid character
- * with expressive pixel-art eyes, layered hair, Magic Knight cloaks, and full limb hierarchy.
+ * Builds a crisp Minecraft-like blocky voxel humanoid rig (~2.38 units tall)
+ * with pixel-art face, boxy cube head, layered voxel hair, squad cloaks,
+ * accessories, and articulated limb pivots.
  */
 export function buildVoxelHuman(
   spec: VoxelCharacterSpec,
@@ -171,7 +199,7 @@ export function buildVoxelHuman(
 
   // Soft contact shadow grounded at Y = 0.025
   const bs = new THREE.Mesh(
-    new THREE.CircleGeometry(0.88, 20),
+    new THREE.CircleGeometry(0.76, 20),
     new THREE.MeshBasicMaterial({ map: blobTex, transparent: true, depthWrite: false }),
   );
   bs.rotation.x = -Math.PI / 2;
@@ -179,85 +207,81 @@ export function buildVoxelHuman(
   bs.userData.blob = 1;
   root.add(bs);
 
-  const skinMat = mat(spec.skin, 0.72, 0.02);
+  const skinMat = mat(spec.skin, 0.74, 0.02);
   const clothMat = mat(spec.cloth, 0.84, 0.04);
-  const coatMat = mat(spec.coat ?? spec.cloth, 0.82, 0.05, true);
-  const pantsMat = mat(spec.pants ?? 0x1f202c, 0.86, 0.03);
-  const bootMat = mat(spec.boot ?? 0x14131a, 0.62, 0.12);
-  const beltMat = mat(spec.belt ?? 0x523927, 0.56, 0.18);
-  const metalMat = mat(0xd8bf6a, 0.28, 0.82);
-  const hairMat = mat(spec.hair, 0.78, 0.04);
+  const coatMat = mat(spec.coat ?? spec.cloth, 0.84, 0.05, true);
+  const pantsMat = mat(spec.pants ?? 0x1e202c, 0.86, 0.03);
+  const bootMat = mat(spec.boot ?? 0x15141c, 0.62, 0.12);
+  const beltMat = mat(spec.belt ?? 0x523927, 0.6, 0.16);
+  const metalMat = mat(0xd8bf6a, 0.3, 0.8);
+  const hairMat = mat(spec.hair, 0.76, 0.04);
   const armMat = mat(spec.arm ?? spec.cloth, 0.82, 0.04);
-  const bandMat = mat(spec.band ?? spec.cloth, 0.76, 0.08);
+  const bandMat = mat(spec.band ?? spec.cloth, 0.76, 0.06);
   const collarMat = mat(spec.collar ?? spec.cloth, 0.8, 0.04);
 
-  const wMul = spec.broad ? 1.18 : 1.0;
+  const wMul = spec.broad ? 1.16 : 1.0;
 
-  // Pelvis / Hips block
-  addBox(hips, 0.48 * wMul, 0.22, 0.28, pantsMat, 0, 0.02, 0, castShadow);
+  // Blocky Minecraft-style pelvis + chest/tunic torso
+  addMeshPart(hips, new THREE.BoxGeometry(0.54 * wMul, 0.2, 0.3), pantsMat, 0, 0.08, 0, castShadow);
+  addMeshPart(hips, new THREE.BoxGeometry(0.56 * wMul, 0.58, 0.32), clothMat, 0, 0.47, 0, castShadow);
+  addMeshPart(hips, new THREE.BoxGeometry(0.32 * wMul, 0.12, 0.335), collarMat, 0, 0.73, 0.005, false);
 
-  // Torso
-  addBox(hips, 0.52 * wMul, 0.62, 0.29, clothMat, 0, 0.44, 0, castShadow);
-
-  // Shirt V-collar detail on chest
-  addBox(hips, 0.24 * wMul, 0.18, 0.305, collarMat, 0, 0.66, 0.005, false);
-
-  // Yuno's iconic Four-Leaf Clover emerald necklace pendant
+  // Yuno's Four-Leaf Clover emerald necklace pendant
   if (spec.pendant !== undefined) {
-    const cordMat = mat(0x523927, 0.7, 0.1);
+    const cordMat = mat(0x523927, 0.72, 0.1);
     const goldMat = mat(0xe3bd52, 0.28, 0.8);
     const gemMat = new THREE.MeshStandardMaterial({
       color: spec.pendant,
       emissive: spec.pendant,
-      emissiveIntensity: 0.45,
-      roughness: 0.25,
-      metalness: 0.3,
+      emissiveIntensity: 0.55,
+      roughness: 0.22,
+      metalness: 0.32,
     });
-    addBox(hips, 0.18, 0.03, 0.31, cordMat, 0, 0.68, 0.008, false);
-    addBox(hips, 0.09, 0.11, 0.03, goldMat, 0, 0.56, 0.155, false);
-    addBox(hips, 0.055, 0.07, 0.04, gemMat, 0, 0.56, 0.16, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.24, 0.04, 0.03), cordMat, 0, 0.72, 0.165, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.09, 0.09, 0.03), goldMat, 0, 0.62, 0.172, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.055, 0.055, 0.035), gemMat, 0, 0.62, 0.18, false);
   }
 
-  // Belt + gold buckle
-  addBox(hips, 0.55 * wMul, 0.095, 0.32, beltMat, 0, 0.16, 0, castShadow);
-  addBox(hips, 0.11, 0.1, 0.04, metalMat, 0, 0.16, 0.17, false);
+  // Blocky belt + gold buckle
+  addMeshPart(hips, new THREE.BoxGeometry(0.58 * wMul, 0.1, 0.34), beltMat, 0, 0.19, 0, castShadow);
+  addMeshPart(hips, new THREE.BoxGeometry(0.11, 0.1, 0.035), metalMat, 0, 0.19, 0.175, false);
 
-  // Coat skirt flaps
+  // Coat skirt flaps (open at front +Z so legs move cleanly)
   if (spec.coat !== undefined) {
-    addBox(hips, 0.56 * wMul, 0.42, 0.06, coatMat, 0, -0.08, -0.14, castShadow);
-    [-1, 1].forEach((s) => {
-      addBox(hips, 0.12, 0.38, 0.28, coatMat, s * 0.24 * wMul, -0.06, 0, castShadow);
-    });
+    addMeshPart(hips, new THREE.BoxGeometry(0.58 * wMul, 0.42, 0.06), coatMat, 0, -0.04, -0.155, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.06, 0.42, 0.32), coatMat, -0.275 * wMul, -0.04, 0, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.06, 0.42, 0.32), coatMat, 0.275 * wMul, -0.04, 0, castShadow);
   }
 
-  // Magic Knight Squad Half-Cloak / Shoulder Mantle
+  // Blocky Magic Knight Squad Half-Cloak / Shoulder Mantle
   if (spec.cloak !== undefined) {
-    const cloakMat = mat(spec.cloak, 0.86, 0.04, true);
-    const trimMat = mat(spec.cloakTrim ?? 0xd8bf6a, 0.4, 0.5);
-    addBox(hips, 0.58 * wMul, 0.16, 0.34, cloakMat, 0, 0.69, -0.02, castShadow);
-    addBox(hips, 0.54 * wMul, 0.56, 0.07, cloakMat, 0, 0.39, -0.18, castShadow);
-    addBox(hips, 0.55 * wMul, 0.05, 0.08, trimMat, 0, 0.12, -0.185, false);
-    // Clasp cord across chest
-    addBox(hips, 0.46 * wMul, 0.04, 0.04, trimMat, 0, 0.68, 0.16, false);
+    const cloakMat = mat(spec.cloak, 0.85, 0.04, true);
+    const trimMat = mat(spec.cloakTrim ?? 0xd8bf6a, 0.38, 0.54, true);
+    addMeshPart(hips, new THREE.BoxGeometry(0.68 * wMul, 0.2, 0.38), cloakMat, 0, 0.69, -0.02, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.6 * wMul, 0.54, 0.08), cloakMat, 0, 0.36, -0.19, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.6 * wMul, 0.055, 0.09), trimMat, 0, 0.09, -0.19, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.08, 0.08, 0.035), trimMat, -0.16 * wMul, 0.68, 0.185, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.08, 0.08, 0.035), trimMat, 0.16 * wMul, 0.68, 0.185, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.32 * wMul, 0.032, 0.025), trimMat, 0, 0.68, 0.182, false);
   }
 
-  // Katana scabbard at hip (for Yami)
+  // Blocky Katana scabbard at hip (for Yami)
   if (spec.katana) {
     const scabbard = new THREE.Group();
-    scabbard.position.set(-0.32 * wMul, 0.14, -0.02);
-    scabbard.rotation.set(0.35, 0, 0.15);
-    addBox(scabbard, 0.06, 0.07, 1.15, mat(0x161620, 0.4, 0.5), 0, 0, -0.25, castShadow);
-    addBox(scabbard, 0.12, 0.12, 0.04, metalMat, 0, 0, 0.32, false);
-    addBox(scabbard, 0.05, 0.055, 0.26, mat(0x4b1822, 0.8, 0.05), 0, 0, 0.46, false);
+    scabbard.position.set(-0.33 * wMul, 0.16, -0.02);
+    scabbard.rotation.set(0.32, 0, 0.14);
+    addMeshPart(scabbard, new THREE.BoxGeometry(0.05, 0.055, 1.18), mat(0x161620, 0.4, 0.5), 0, 0, -0.25, castShadow);
+    addMeshPart(scabbard, new THREE.BoxGeometry(0.11, 0.11, 0.025), metalMat, 0, 0, 0.34, false);
+    addMeshPart(scabbard, new THREE.BoxGeometry(0.045, 0.05, 0.28), mat(0x4b1822, 0.8, 0.05), 0, 0, 0.49, false);
     hips.add(scabbard);
   }
 
-  // Neck
-  addBox(hips, 0.18, 0.14, 0.18, skinMat, 0, 0.8, 0, false);
+  // Blocky neck
+  addMeshPart(hips, new THREE.BoxGeometry(0.2, 0.14, 0.2), skinMat, 0, 0.83, 0, false);
 
-  // Head with crisp Minecraft-style pixel-art face
+  // Iconic Minecraft Cube Head with crisp pixel-art face
   const head = new THREE.Group();
-  head.position.set(0, 1.09, 0);
+  head.position.set(0, 1.13, 0);
   hips.add(head);
 
   const faceTex = createVoxelFaceTexture(
@@ -274,122 +298,133 @@ export function buildVoxelHuman(
   );
   const faceMat = new THREE.MeshStandardMaterial({
     map: faceTex,
-    roughness: 0.72,
+    roughness: 0.74,
     metalness: 0.02,
   });
-  const headMats = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
-  addBox(head, 0.48, 0.48, 0.48, headMats, 0, 0, 0, castShadow);
+
+  const headTopMat = spec.hairStyle !== 'none' ? hairMat : skinMat;
+  const headBackMat = spec.hairStyle !== 'none' ? hairMat : skinMat;
+  addMeshPart(
+    head,
+    new THREE.BoxGeometry(0.56, 0.56, 0.56),
+    [skinMat, skinMat, headTopMat, skinMat, faceMat, headBackMat],
+    0,
+    0.03,
+    0,
+    castShadow,
+  );
 
   // Optional mustache (Kaiser)
   if (spec.mustache) {
-    addBox(head, 0.26, 0.065, 0.06, hairMat, 0, -0.1, 0.25, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.24, 0.055, 0.05), hairMat, 0, -0.09, 0.295, false);
   }
 
   // Optional cigarette (Yami)
   if (spec.cigarette) {
-    const cig = addBox(head, 0.035, 0.035, 0.16, mat(0xf4f1ea, 0.9, 0), 0.09, -0.13, 0.29, false);
-    cig.rotation.x = 0.18;
-    addBox(cig, 0.036, 0.036, 0.03, new THREE.MeshBasicMaterial({ color: 0xff6228 }), 0, 0, 0.08, false);
+    const cig = addMeshPart(head, new THREE.BoxGeometry(0.026, 0.026, 0.15), mat(0xf4f1ea, 0.9, 0), 0.07, -0.14, 0.34, false);
+    cig.rotation.x = 0.15;
+    addMeshPart(cig, new THREE.BoxGeometry(0.03, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xff6228 }), 0, 0, 0.08, false);
   }
 
-  // Hair group (voxel layered locks)
+  // Layered blocky voxel hair
   const hair = new THREE.Group();
   head.add(hair);
   buildVoxelHair(hair, spec.hairStyle, hairMat, castShadow, spec.spikyTufts);
 
-  // Asta's iconic black headband with crimson 4-point star emblem & rear cloth ties
+  // Asta's blocky headband wrap + crimson 4-point star + trailing cloth ties
   if (spec.headband) {
-    const hbMat = mat(spec.headband.color, 0.82, 0.06);
+    const hbMat = mat(spec.headband.color, 0.82, 0.06, true);
     const starMat = new THREE.MeshStandardMaterial({
       color: spec.headband.starColor,
       emissive: spec.headband.starColor,
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.28,
       roughness: 0.45,
       metalness: 0.15,
     });
-    addBox(head, 0.505, 0.095, 0.505, hbMat, 0, 0.14, 0, false);
-    // Front crimson 4-point star
-    addBox(head, 0.04, 0.11, 0.025, starMat, 0, 0.145, 0.258, false);
-    addBox(head, 0.11, 0.04, 0.025, starMat, 0, 0.145, 0.258, false);
-    // Dangling ties at the back (-Z)
-    const tieL = addBox(head, 0.06, 0.22, 0.03, hbMat, -0.07, 0.02, -0.27, false);
-    tieL.rotation.set(0.28, 0, 0.22);
-    const tieR = addBox(head, 0.06, 0.22, 0.03, hbMat, 0.07, 0.02, -0.27, false);
-    tieR.rotation.set(0.28, 0, -0.22);
+    addMeshPart(head, new THREE.BoxGeometry(0.585, 0.11, 0.585), hbMat, 0, 0.2, 0, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.036, 0.09, 0.022), starMat, 0, 0.2, 0.3, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.09, 0.036, 0.022), starMat, 0, 0.2, 0.3, false);
+
+    const tieL = addMeshPart(head, new THREE.BoxGeometry(0.06, 0.22, 0.03), hbMat, -0.08, 0.08, -0.31, false);
+    tieL.rotation.set(0.32, 0, 0.22);
+    const tieR = addMeshPart(head, new THREE.BoxGeometry(0.06, 0.22, 0.03), hbMat, 0.08, 0.08, -0.31, false);
+    tieR.rotation.set(0.32, 0, -0.22);
   }
 
-  // Iconic headgear (masks, witch hat, nun veil)
+  // Iconic blocky headgear (masks, witch hat, nun veil, priest collar)
   if (spec.hat === 'mask') {
-    // William Vangeance winged golden-silver mask
-    const maskMat = mat(0xd8d8e2, 0.28, 0.78);
+    const maskMat = mat(0xd8d8e2, 0.28, 0.78, true);
     const goldMat = mat(0xe6be54, 0.25, 0.84);
-    addBox(head, 0.51, 0.28, 0.51, maskMat, 0, 0.11, 0.01, castShadow);
-    addBox(head, 0.08, 0.3, 0.06, goldMat, 0, 0.11, 0.255, false);
-    addBox(head, 0.14, 0.09, 0.04, mat(0x10121e), -0.12, 0.05, 0.26, false);
-    addBox(head, 0.14, 0.09, 0.04, mat(0x10121e), 0.12, 0.05, 0.26, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.58, 0.26, 0.58), maskMat, 0, 0.16, 0.005, castShadow);
+    addMeshPart(head, new THREE.BoxGeometry(0.08, 0.28, 0.04), goldMat, 0, 0.16, 0.305, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.11, 0.06, 0.03), mat(0x10121e), -0.14, 0.1, 0.3, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.11, 0.06, 0.03), mat(0x10121e), 0.14, 0.1, 0.3, false);
     [-1, 1].forEach((s) => {
-      const wing = addBox(head, 0.14, 0.22, 0.06, goldMat, s * 0.29, 0.18, 0.06, false);
-      wing.rotation.z = -s * 0.35;
+      const wing = addMeshPart(head, new THREE.BoxGeometry(0.14, 0.22, 0.06), goldMat, s * 0.33, 0.26, 0.06, false);
+      wing.rotation.z = -s * 0.38;
     });
   } else if (spec.hat === 'witch') {
-    // Dorothy Unsworth wide-brim witch hat
-    const hatMat = mat(0x4a2468, 0.8, 0.06);
+    const hatMat = mat(0x4a2468, 0.78, 0.06, true);
     const bandMatHat = mat(0xf092b4, 0.65, 0.1);
     const hatGroup = new THREE.Group();
-    hatGroup.position.set(0, 0.27, 0);
-    hatGroup.rotation.z = -0.1;
-    addBox(hatGroup, 0.86, 0.06, 0.86, hatMat, 0, 0, 0, castShadow);
-    addBox(hatGroup, 0.44, 0.16, 0.44, bandMatHat, 0, 0.1, 0, false);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.52, 4), hatMat);
-    cone.position.set(0, 0.42, 0);
-    cone.rotation.y = Math.PI / 4;
-    hatGroup.add(cone);
+    hatGroup.position.set(0, 0.32, 0);
+    hatGroup.rotation.z = -0.08;
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.96, 0.06, 0.96), hatMat, 0, 0, 0, castShadow);
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.6, 0.14, 0.6), bandMatHat, 0, 0.09, 0, false);
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.46, 0.24, 0.46), hatMat, 0, 0.28, -0.02, castShadow);
+    const tip = addMeshPart(hatGroup, new THREE.BoxGeometry(0.24, 0.28, 0.24), hatMat, 0, 0.5, -0.06, castShadow);
+    tip.rotation.x = -0.22;
     head.add(hatGroup);
   } else if (spec.hat === 'veil') {
-    // Sister Lily nun veil + white wimple
     const veilMat = mat(0x191a24, 0.85, 0.04, true);
-    const wimpleMat = mat(0xf3f1eb, 0.85, 0.02);
-    addBox(head, 0.54, 0.16, 0.54, wimpleMat, 0, 0.21, 0.01, false);
-    addBox(head, 0.56, 0.56, 0.12, veilMat, 0, 0.02, -0.25, castShadow);
-    addBox(head, 0.56, 0.12, 0.52, veilMat, 0, 0.26, -0.02, castShadow);
-    addBox(hips, 0.48, 0.24, 0.31, wimpleMat, 0, 0.65, 0.01, false);
+    const wimpleMat = mat(0xf3f1eb, 0.85, 0.02, true);
+    addMeshPart(head, new THREE.BoxGeometry(0.59, 0.14, 0.59), wimpleMat, 0, 0.24, 0, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.62, 0.64, 0.12), veilMat, 0, 0.02, -0.28, castShadow);
+    addMeshPart(head, new THREE.BoxGeometry(0.08, 0.52, 0.36), veilMat, -0.3, 0.04, -0.06, castShadow);
+    addMeshPart(head, new THREE.BoxGeometry(0.08, 0.52, 0.36), veilMat, 0.3, 0.04, -0.06, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.58, 0.22, 0.35), wimpleMat, 0, 0.67, 0.005, false);
   } else if (spec.hat === 'priest') {
-    // Father Orsi white priest collar
-    addBox(hips, 0.22, 0.1, 0.32, mat(0xf4f4f6, 0.85), 0, 0.73, 0.01, false);
+    addMeshPart(hips, new THREE.BoxGeometry(0.26, 0.1, 0.24), mat(0xf4f4f6, 0.85), 0, 0.78, 0.04, false);
   }
 
-  // Articulated Arms
+  // Blocky Minecraft Arms (pivoted at shoulder)
   const makeArm = (s: number): [THREE.Group, THREE.Group] => {
     const upper = new THREE.Group();
-    upper.position.set(s * (0.37 * wMul), 0.7, 0);
+    upper.position.set(s * (0.4 * wMul), 0.68, 0);
     hips.add(upper);
-    addBox(upper, 0.2, 0.34, 0.2, armMat, 0, -0.15, 0, castShadow);
-    if (spec.cloak !== undefined) {
-      addBox(upper, 0.23, 0.14, 0.23, mat(spec.cloak, 0.82), 0, -0.03, 0, castShadow);
-    }
+
+    addMeshPart(
+      upper,
+      new THREE.BoxGeometry(0.22, 0.34, 0.22),
+      spec.cloak !== undefined ? mat(spec.cloak, 0.82) : armMat,
+      0,
+      -0.15,
+      0,
+      castShadow,
+    );
 
     const fore = new THREE.Group();
-    fore.position.set(0, -0.33, 0);
+    fore.position.set(0, -0.32, 0);
     upper.add(fore);
-    addBox(fore, 0.18, 0.28, 0.18, armMat, 0, -0.14, 0, castShadow);
-    addBox(fore, 0.195, 0.09, 0.195, bandMat, 0, -0.24, 0, false);
-    addBox(fore, 0.16, 0.14, 0.15, skinMat, 0, -0.34, 0, castShadow);
+
+    addMeshPart(fore, new THREE.BoxGeometry(0.21, 0.28, 0.21), armMat, 0, -0.14, 0, castShadow);
+    addMeshPart(fore, new THREE.BoxGeometry(0.225, 0.085, 0.225), bandMat, 0, -0.23, 0, false);
+    addMeshPart(fore, new THREE.BoxGeometry(0.2, 0.13, 0.2), skinMat, 0, -0.32, 0, castShadow);
     return [upper, fore];
   };
 
-  // Articulated Legs
+  // Blocky Minecraft Legs & Boots
   const makeLeg = (s: number): [THREE.Group, THREE.Group] => {
     const thigh = new THREE.Group();
-    thigh.position.set(s * (0.14 * wMul), -0.06, 0);
+    thigh.position.set(s * (0.145 * wMul), -0.02, 0);
     hips.add(thigh);
-    addBox(thigh, 0.22, 0.44, 0.22, pantsMat, 0, -0.22, 0, castShadow);
+    addMeshPart(thigh, new THREE.BoxGeometry(0.25, 0.46, 0.26), pantsMat, 0, -0.23, 0, castShadow);
 
     const shin = new THREE.Group();
-    shin.position.set(0, -0.44, 0);
+    shin.position.set(0, -0.46, 0);
     thigh.add(shin);
-    addBox(shin, 0.2, 0.32, 0.2, pantsMat, 0, -0.16, 0, castShadow);
-    addBox(shin, 0.22, 0.18, 0.22, bootMat, 0, -0.36, 0, castShadow);
-    addBox(shin, 0.22, 0.11, 0.3, bootMat, 0, -0.42, 0.04, castShadow);
+    addMeshPart(shin, new THREE.BoxGeometry(0.24, 0.26, 0.25), pantsMat, 0, -0.13, 0, castShadow);
+    addMeshPart(shin, new THREE.BoxGeometry(0.26, 0.24, 0.3), bootMat, 0, -0.38, 0.02, castShadow);
     return [thigh, shin];
   };
 
@@ -399,8 +434,8 @@ export function buildVoxelHuman(
   const [legR, sR] = makeLeg(1);
 
   const { sword } = buildDemonSlayerSword(castShadow);
-  sword.position.set(0, -0.36, 0);
-  sword.rotation.x = -1.0;
+  sword.position.set(0, -0.33, 0.21);
+  sword.rotation.set(-Math.PI / 2, Math.PI / 2, 0);
   sword.visible = false;
   fR.add(sword);
 
@@ -419,62 +454,64 @@ function buildVoxelHair(
   spikyTufts = false,
 ) {
   if (style === 'none') return;
-  // Base skull cap (top, back, sides)
-  addBox(hair, 0.52, 0.16, 0.52, hairMat, 0, 0.21, -0.01, castShadow);
-  addBox(hair, 0.52, 0.36, 0.12, hairMat, 0, 0.04, -0.22, castShadow);
-  [-1, 1].forEach((s) => {
-    addBox(hair, 0.09, 0.28, 0.38, hairMat, s * 0.24, 0.06, -0.06, castShadow);
-  });
+
+  // Blocky top hair crown + side temples + back nape panel
+  addMeshPart(hair, new THREE.BoxGeometry(0.6, 0.14, 0.6), hairMat, 0, 0.32, 0, castShadow);
+  addMeshPart(hair, new THREE.BoxGeometry(0.58, 0.38, 0.1), hairMat, 0, 0.08, -0.26, castShadow);
+  addMeshPart(hair, new THREE.BoxGeometry(0.08, 0.24, 0.2), hairMat, -0.28, 0.14, -0.02, castShadow);
+  addMeshPart(hair, new THREE.BoxGeometry(0.08, 0.24, 0.2), hairMat, 0.28, 0.14, -0.02, castShadow);
+
+  const addBlockLock = (
+    w: number,
+    h: number,
+    d: number,
+    x: number,
+    y: number,
+    z: number,
+    rx = 0,
+    rz = 0,
+  ) => {
+    const m = addMeshPart(hair, new THREE.BoxGeometry(w, h, d), hairMat, x, y, z, castShadow);
+    m.rotation.set(rx, 0, rz);
+    return m;
+  };
 
   if (style === 'spiky') {
-    // Layered spiky voxel tufts (Asta's wild upward crown + jagged bangs)
-    [-0.14, 0, 0.14].forEach((x, idx) => {
-      const b = addBox(hair, 0.14, 0.18, 0.12, hairMat, x, 0.25 + (idx === 1 ? 0.05 : 0), 0.22, false);
-      b.rotation.x = -0.35;
-    });
-    [-0.16, 0, 0.16].forEach((x, idx) => {
-      const sp = addBox(hair, 0.14, 0.26 + (idx === 1 ? 0.08 : 0), 0.14, hairMat, x, 0.35, -0.02, castShadow);
-      sp.rotation.z = -x * 1.45;
-      sp.rotation.x = -0.22;
-    });
-    [-0.22, 0.22].forEach((x) => {
-      const sideSpike = addBox(hair, 0.12, 0.16, 0.12, hairMat, x, 0.26, 0.08, false);
-      sideSpike.rotation.z = -x * 2.2;
-    });
+    // Wild Minecraft-style spiky crown & forehead bangs (Asta / Jack / Nash)
+    addBlockLock(0.14, 0.13, 0.1, -0.16, 0.24, 0.28, 0.2, 0.1);
+    addBlockLock(0.14, 0.1, 0.09, 0, 0.29, 0.28, 0.22, 0);
+    addBlockLock(0.14, 0.13, 0.1, 0.16, 0.24, 0.28, 0.2, -0.1);
+    addBlockLock(0.18, 0.22, 0.18, 0, 0.44, -0.02, -0.15, 0);
+    addBlockLock(0.16, 0.19, 0.16, -0.18, 0.4, 0.02, 0, 0.32);
+    addBlockLock(0.16, 0.19, 0.16, 0.18, 0.4, 0.02, 0, -0.32);
+    addBlockLock(0.15, 0.18, 0.15, 0, 0.38, -0.2, -0.45, 0);
   } else if (style === 'back') {
-    // Swept-back bangs & wild mane (Revchi, Yami, Fuegoleon)
-    [-0.16, 0, 0.16].forEach((x) => {
-      const b = addBox(hair, 0.15, 0.14, 0.26, hairMat, x, 0.26, 0.06, false);
-      b.rotation.x = -0.25;
-    });
-    addBox(hair, 0.5, 0.38, 0.14, hairMat, 0, -0.14, -0.24, castShadow);
-    [-0.18, 0.18].forEach((x) => {
-      const lock = addBox(hair, 0.14, 0.24, 0.14, hairMat, x, 0.25, -0.18, false);
-      lock.rotation.x = -0.6;
-    });
+    // Swept-back blocky mane (Revchi, Yami, Fuegoleon, Orsi)
+    addBlockLock(0.56, 0.12, 0.22, 0, 0.34, 0.18, -0.25, 0);
+    addBlockLock(0.54, 0.28, 0.12, 0, 0.02, -0.3, 0.16, 0);
+    addBlockLock(0.16, 0.24, 0.14, -0.18, -0.06, -0.31, 0.24, 0.12);
+    addBlockLock(0.16, 0.24, 0.14, 0.18, -0.06, -0.31, 0.24, -0.12);
   } else if (style === 'side') {
-    // Side-parted anime fringe
-    addBox(hair, 0.28, 0.16, 0.1, hairMat, -0.1, 0.17, 0.24, false).rotation.z = 0.22;
-    addBox(hair, 0.2, 0.14, 0.1, hairMat, 0.16, 0.18, 0.24, false).rotation.z = -0.25;
+    // Side-parted blocky fringe + temple tufts (Yuno, William, Salim, Rill, Kaiser)
+    addBlockLock(0.28, 0.14, 0.09, -0.12, 0.23, 0.28, 0.12, 0.18);
+    addBlockLock(0.18, 0.12, 0.09, 0.17, 0.25, 0.27, 0.1, -0.2);
+    addBlockLock(0.09, 0.22, 0.1, -0.27, 0.06, 0.16, 0, 0.06);
+    addBlockLock(0.09, 0.22, 0.1, 0.27, 0.06, 0.16, 0, -0.06);
     if (spikyTufts) {
-      // Yuno's messy dark wind-swept crown locks
-      [-0.12, 0.04, 0.16].forEach((x, idx) => {
-        const tuft = addBox(hair, 0.14, 0.2 + (idx === 1 ? 0.06 : 0), 0.14, hairMat, x, 0.32, -0.02 + (idx === 0 ? 0.08 : -0.04), castShadow);
-        tuft.rotation.z = -x * 1.1;
-        tuft.rotation.x = 0.2;
-      });
+      addBlockLock(0.16, 0.18, 0.16, -0.1, 0.42, 0, 0, 0.22);
+      addBlockLock(0.18, 0.2, 0.16, 0.08, 0.43, -0.02, -0.1, -0.18);
     }
   } else if (style === 'long') {
-    // Long flowing back slab + side framing locks
-    addBox(hair, 0.52, 0.62, 0.12, hairMat, 0, -0.24, -0.23, castShadow);
-    [-1, 1].forEach((s) => {
-      addBox(hair, 0.1, 0.48, 0.12, hairMat, s * 0.23, -0.08, 0.12, false);
-    });
-    addBox(hair, 0.42, 0.12, 0.09, hairMat, 0, 0.18, 0.24, false);
+    // Long blocky flowing back curtain + front framing locks (Charlotte, Nozel, Dorothy)
+    addBlockLock(0.58, 0.62, 0.12, 0, -0.14, -0.28, 0.08, 0);
+    addBlockLock(0.1, 0.42, 0.12, -0.26, -0.02, 0.14, 0, 0.05);
+    addBlockLock(0.1, 0.42, 0.12, 0.26, -0.02, 0.14, 0, -0.05);
+    addBlockLock(0.36, 0.12, 0.09, 0, 0.25, 0.28, 0.1, 0);
   } else if (style === 'pompadour') {
-    // Sekke's iconic bronze/olive swept crest
-    addBox(hair, 0.24, 0.24, 0.42, hairMat, 0, 0.31, 0.08, castShadow).rotation.x = -0.22;
-    addBox(hair, 0.16, 0.16, 0.16, hairMat, 0, 0.32, 0.26, false);
+    // Sekke's tall blocky curved bronze pompadour crest
+    const pomp = addBlockLock(0.22, 0.24, 0.44, 0, 0.41, 0.14, -0.18, 0);
+    pomp.rotation.x = -0.18;
+    addBlockLock(0.18, 0.18, 0.22, 0, 0.42, 0.34, -0.35, 0);
   }
 }
 
@@ -524,6 +561,7 @@ export function buildYunoCaptivityProps(yunoRig: CharacterRig): {
       m.quaternion.copy(_q2.multiply(_q1));
       m.scale.set(1.45 * scale, scale, scale);
       m.castShadow = true;
+      m.userData.keepVrmProp = true;
       parent.add(m);
     }
   };
@@ -535,7 +573,6 @@ export function buildYunoCaptivityProps(yunoRig: CharacterRig): {
     const th = u * 3.8 * Math.PI * 2 + 0.4;
     return new THREE.Vector3(Math.cos(th) * 0.46, 0.08 + u * 0.78, Math.sin(th) * 0.28);
   });
-  // Wrist shackles behind back
   placeStrand(
     bodyChains,
     10,
@@ -555,15 +592,16 @@ export function buildYunoCaptivityProps(yunoRig: CharacterRig): {
         THREE.MathUtils.lerp(-0.08, -0.62, u),
       );
     });
-    // Heavy floor stake + ring
     const stake = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.38, 8), stakeMat);
     stake.name = 'captiveProp';
+    stake.userData.keepVrmProp = true;
     stake.position.set(s * 1.48, 0.16, -0.62);
     stake.rotation.z = s * 0.22;
     stake.castShadow = true;
     anchorChains.add(stake);
 
     const ring = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.025, 6, 12), chainMat);
+    ring.userData.keepVrmProp = true;
     ring.position.set(s * 1.48, 0.14, -0.62);
     ring.rotation.y = Math.PI / 2;
     anchorChains.add(ring);
@@ -584,7 +622,6 @@ export type VrmUpdater = () => void;
 /**
  * Loads Asta or Yuno's VRoid VRM model (/models/asta.vrm or /models/yuno.vrm)
  * and binds its skeleton to the existing CharacterRig joints.
- * Only Asta and Yuno use VRM; every other character uses the voxel human builder.
  */
 export function loadVRMCharacter(
   rig: CharacterRig,
@@ -639,10 +676,11 @@ export function loadVRMCharacter(
               return new THREE.MeshStandardMaterial({
                 map: std.map || null,
                 color: 0xffffff,
-                roughness: 0.82,
+                roughness: 0.78,
                 metalness: 0.02,
-                emissive: new THREE.Color(0x282430),
-                emissiveIntensity: 0.34,
+                emissiveMap: std.map || null,
+                emissive: new THREE.Color(0xffffff),
+                emissiveIntensity: 0.24,
                 transparent: std.transparent,
                 alphaTest: std.alphaTest,
                 opacity: std.opacity,
@@ -655,9 +693,8 @@ export function loadVRMCharacter(
           container.updateMatrixWorld(true);
           const box = new THREE.Box3().setFromObject(sc0);
           const h = Math.max(0.5, box.max.y - box.min.y);
-          const hv = new THREE.Vector3();
-          rig.head.getWorldPosition(hv);
-          const targetH = hv.y - rig.root.position.y + 0.36;
+          // Use fixed standing height (2.38) so async load during kneel/action never shrinks Yuno or Asta
+          const targetH = 2.38;
           const k = targetH / h;
           sc0.position.y = -box.min.y;
           container.scale.setScalar(k);
@@ -665,6 +702,7 @@ export function loadVRMCharacter(
 
           const q = new THREE.Quaternion();
           const q2 = new THREE.Quaternion();
+          const qOut = new THREE.Quaternion();
           const pw = new THREE.Quaternion();
           const rw = new THREE.Quaternion();
           const rwI = new THREE.Quaternion();
@@ -721,22 +759,21 @@ export function loadVRMCharacter(
 
           const hipBone = byName.J_Bip_C_Hips;
           const baseHipY = hipBone ? hipBone.position.y : 1;
-          const rigHipY = rig.hips.position.y;
+          const rigHipY = 0.98;
 
-          // Hide proxy voxel meshes on Asta/Yuno, preserving blob shadow, sword, and Yuno's chains
+          // Hide proxy body meshes on Asta/Yuno, preserving blob shadow, sword, and tagged props
           rig.root.traverse((o) => {
             const m = o as THREE.Mesh;
             if (!m.isMesh) return;
             const keep =
               Boolean(m.userData?.blob) ||
+              Boolean(m.userData?.keepVrmProp) ||
               isDescendantOf(m, container) ||
               isDescendantOf(m, rig.sw) ||
-              m.geometry.type === 'TorusGeometry' ||
               m.name === 'captiveProp';
             if (!keep) m.visible = false;
           });
 
-          // Mark Yuno's captivity chains/stakes so they never get hidden
           container.updateMatrixWorld(true);
 
           const AX = {
@@ -813,9 +850,10 @@ export function loadVRMCharacter(
             if (hipBone) {
               hipBone.position.y += (baseHipY + (rig.hips.position.y - rigHipY) / k - hipBone.position.y) * 0.55;
             }
-            boneMap.forEach(([name, joint], idx) => {
+            for (let idx = 0; idx < boneMap.length; idx++) {
+              const [name, joint] = boneMap[idx];
               const targetBone = byName[`J_Bip_${name}`];
-              if (!targetBone) return;
+              if (!targetBone) continue;
               joint.getWorldQuaternion(q);
               q2.copy(rwI).multiply(q).multiply(restOffsets[idx]);
               if (!smoothed[idx]) {
@@ -823,8 +861,9 @@ export function loadVRMCharacter(
               } else {
                 smoothed[idx]!.slerp(q2, 0.55);
               }
-              setWorldQuat(targetBone, new THREE.Quaternion().copy(rw).multiply(smoothed[idx]!));
-            });
+              qOut.copy(rw).multiply(smoothed[idx]!);
+              setWorldQuat(targetBone, qOut);
+            }
           };
 
           opts.onLoaded?.();
@@ -844,8 +883,7 @@ export function loadVRMCharacter(
 }
 
 /**
- * Builds a stylized voxel Anti-Bird (including Nero with signature red crest/tail)
- * for the Magic Knights Entrance Exam cutscene.
+ * Builds a stylized Anti-Bird (including Nero with signature red crest/tail).
  */
 export function buildAntiBird(isNero = false): {
   group: THREE.Group;
@@ -859,44 +897,250 @@ export function buildAntiBird(isNero = false): {
   const eyeMat = new THREE.MeshBasicMaterial({ color: isNero ? 0xf54e5e : 0xf4df8c });
   const tailMat = mat(isNero ? 0xc22a3e : 0x161722, 0.7, 0.1);
 
-  addBox(group, 0.22, 0.2, 0.24, bodyMat, 0, 0, 0, false);
-  addBox(group, 0.08, 0.06, 0.1, beakMat, 0, -0.02, 0.15, false);
-  addBox(group, 0.04, 0.04, 0.03, eyeMat, -0.07, 0.03, 0.12, false);
-  addBox(group, 0.04, 0.04, 0.03, eyeMat, 0.07, 0.03, 0.12, false);
-  addBox(group, 0.12, 0.06, 0.16, tailMat, 0, 0.03, -0.17, false);
+  addMeshPart(group, new THREE.SphereGeometry(0.125, 10, 8), bodyMat, 0, 0, 0, false);
+  const beak = addMeshPart(group, new THREE.ConeGeometry(0.036, 0.1, 6), beakMat, 0, -0.02, 0.14, false);
+  beak.rotation.x = Math.PI / 2;
+  addMeshPart(group, new THREE.SphereGeometry(0.022, 6, 5), eyeMat, -0.06, 0.03, 0.1, false);
+  addMeshPart(group, new THREE.SphereGeometry(0.022, 6, 5), eyeMat, 0.06, 0.03, 0.1, false);
+  addMeshPart(group, new THREE.BoxGeometry(0.11, 0.05, 0.16), tailMat, 0, 0.02, -0.15, false);
 
   if (isNero) {
-    // Iconic dual red-black head feathers
-    const c1 = addBox(group, 0.04, 0.12, 0.05, tailMat, -0.04, 0.14, -0.02, false);
+    const c1 = addMeshPart(group, new THREE.ConeGeometry(0.028, 0.14, 5), tailMat, -0.04, 0.15, -0.02, false);
     c1.rotation.z = 0.28;
-    const c2 = addBox(group, 0.04, 0.12, 0.05, tailMat, 0.04, 0.14, -0.02, false);
+    const c2 = addMeshPart(group, new THREE.ConeGeometry(0.028, 0.14, 5), tailMat, 0.04, 0.15, -0.02, false);
     c2.rotation.z = -0.28;
   }
 
-  const wingL = addBox(group, 0.18, 0.04, 0.14, wingMat, -0.18, 0.02, 0, false);
-  const wingR = addBox(group, 0.18, 0.04, 0.14, wingMat, 0.18, 0.02, 0, false);
+  const wingL = addMeshPart(group, new THREE.BoxGeometry(0.18, 0.032, 0.13), wingMat, -0.17, 0.02, 0, false);
+  const wingR = addMeshPart(group, new THREE.BoxGeometry(0.18, 0.032, 0.13), wingMat, 0.17, 0.02, 0, false);
   return { group, wingL, wingR };
 }
 
 /**
- * Builds a glowing Grimoire prop for the Grimoire Acceptance Ceremony cutscene.
+ * Builds a true heart-lobed 3, 4, or 5-leaf Clover crest for Grimoire covers.
  */
-export function buildCeremonyGrimoire(coverColor: number, cloverLeaves: number, emblemColor: number): THREE.Group {
-  const g = new THREE.Group();
-  const coverMat = mat(coverColor, 0.58, 0.16);
-  const pageMat = mat(0xf0e4c4, 0.88, 0.02);
-  const embMat = new THREE.MeshBasicMaterial({ color: emblemColor });
+export function buildSculptedCloverEmblem(
+  leaves: number,
+  color: number,
+  accentColor?: number,
+): THREE.Group {
+  const leafShape = new THREE.Shape();
+  leafShape.moveTo(0, 0);
+  leafShape.bezierCurveTo(-0.045, 0.075, -0.24, 0.13, -0.2, 0.28);
+  leafShape.bezierCurveTo(-0.17, 0.39, -0.035, 0.37, 0, 0.28);
+  leafShape.bezierCurveTo(0.035, 0.37, 0.17, 0.39, 0.2, 0.28);
+  leafShape.bezierCurveTo(0.24, 0.13, 0.045, 0.075, 0, 0);
 
-  addBox(g, 0.56, 0.74, 0.09, coverMat, 0, 0, 0, false);
-  addBox(g, 0.5, 0.68, 0.11, pageMat, 0.02, 0, 0, false);
-  const front = addBox(g, 0.56, 0.74, 0.04, coverMat, 0, 0, 0.075, false);
-  for (let i = 0; i < cloverLeaves; i++) {
-    const a = (i / cloverLeaves) * Math.PI * 2;
-    const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.068, 10), embMat);
-    leaf.position.set(Math.cos(a) * 0.085, Math.sin(a) * 0.085, 0.025);
-    front.add(leaf);
+  const geo = new THREE.ShapeGeometry(leafShape, 12);
+  const g = new THREE.Group();
+  const frontMat = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide });
+  const rimMat = accentColor
+    ? new THREE.MeshBasicMaterial({ color: accentColor, side: THREE.DoubleSide })
+    : null;
+
+  for (let i = 0; i < leaves; i++) {
+    const holder = new THREE.Group();
+    holder.rotation.z = (i / leaves) * Math.PI * 2;
+    if (rimMat) {
+      const rim = new THREE.Mesh(geo, rimMat);
+      rim.position.set(0, 0.045, -0.002);
+      rim.scale.set(1.12, 1.24, 1);
+      holder.add(rim);
+    }
+    const leaf = new THREE.Mesh(geo, frontMat);
+    leaf.position.set(0, 0.075, 0.002);
+    leaf.scale.set(0.9, 1.0, 1);
+    holder.add(leaf);
+    g.add(holder);
   }
   return g;
+}
+
+export interface AnimeGrimoireHandles {
+  group: THREE.Group;
+  pv: THREE.Group;
+  bk: THREE.Group;
+  pl: THREE.Sprite;
+  innerSigil: THREE.Mesh;
+}
+
+/**
+ * Remade Grimoire Builder: ribbed leather spine, beveled covers with metallic corner filigree
+ * & cover border frame, textured parchment pages, sculpted 3/4/5-leaf Clover crest,
+ * hinged front cover for spell-casting V-poses, and inner arcane sigil ring.
+ */
+export function buildAnimeGrimoire(opts: {
+  coverColor: number;
+  coverMap?: THREE.Texture;
+  hideTrimFrame?: boolean;
+  cloverLeaves: number;
+  emblemColor: number;
+  emblemRimColor?: number;
+  metalColor?: number;
+  sigilVariant?: MagicSigilVariant;
+  sigilStroke?: string;
+  sigilInner?: string;
+  glowColor?: string;
+  scale?: number;
+}): AnimeGrimoireHandles {
+  const g = new THREE.Group();
+  const bk = new THREE.Group();
+  g.add(bk);
+
+  const coverMat = new THREE.MeshStandardMaterial({
+    map: opts.coverMap ?? null,
+    color: opts.coverMap ? 0xffffff : opts.coverColor,
+    roughness: opts.coverMap ? 0.72 : 0.56,
+    metalness: opts.coverMap ? 0.08 : 0.16,
+  });
+  const spineMat = new THREE.MeshStandardMaterial({
+    map: opts.coverMap ?? null,
+    color: opts.coverMap ? 0x5c181d : new THREE.Color(opts.coverColor).multiplyScalar(0.55),
+    roughness: 0.7,
+    metalness: 0.1,
+  });
+  const metalCol = opts.metalColor ?? 0xd8b85c;
+  const trimMat = new THREE.MeshStandardMaterial({
+    color: metalCol,
+    roughness: 0.3,
+    metalness: 0.82,
+  });
+
+  const pageTex = createGrimoirePageTexture(4, hexStr(opts.emblemColor));
+  const pageMat = new THREE.MeshStandardMaterial({
+    map: pageTex,
+    color: 0xffffff,
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+
+  // Back cover + parchment block + ribbed rounded spine
+  const backC = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 0.065), coverMat);
+  backC.position.z = -0.07;
+  bk.add(backC);
+
+  const pages = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.1), pageMat);
+  pages.position.set(0.02, 0, 0.012);
+  bk.add(pages);
+
+  const spine = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.3, 12), spineMat);
+  spine.position.set(-0.48, 0, 0.015);
+  bk.add(spine);
+
+  // Raised gold/bronze spine binding ribs (omitted on weathered Five-Leaf Grimoire)
+  if (!opts.hideTrimFrame) {
+    [-0.45, -0.22, 0.22, 0.45].forEach((ry) => {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(0.122, 0.016, 6, 12), trimMat);
+      rib.position.set(-0.48, ry, 0.015);
+      rib.rotation.x = Math.PI / 2;
+      bk.add(rib);
+    });
+  }
+
+  // Front hinged cover
+  const pv = new THREE.Group();
+  pv.position.set(-0.48, 0, 0.095);
+  bk.add(pv);
+
+  const frontC = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 0.06), coverMat);
+  frontC.position.x = 0.48;
+  pv.add(frontC);
+
+  const frontP = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.025), pageMat);
+  frontP.position.set(0.48, 0, -0.042);
+  pv.add(frontP);
+
+  // Metallic corner filigree brackets + cover border frame on front cover
+  if (!opts.hideTrimFrame) {
+    [
+      [0.14, 0.56],
+      [0.88, 0.56],
+      [0.14, -0.56],
+      [0.88, -0.56],
+    ].forEach(([cx, cy]) => {
+      const bracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.072), trimMat);
+      bracket.position.set(cx, cy, 0.002);
+      pv.add(bracket);
+    });
+    const frameTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.024, 0.068), trimMat);
+    frameTop.position.set(0.51, 0.56, 0.004);
+    pv.add(frameTop);
+    const frameBot = frameTop.clone();
+    frameBot.position.y = -0.56;
+    pv.add(frameBot);
+    const frameOuter = new THREE.Mesh(new THREE.BoxGeometry(0.024, 1.12, 0.068), trimMat);
+    frameOuter.position.set(0.89, 0, 0.004);
+    pv.add(frameOuter);
+  }
+
+  // Sculpted Clover emblems centered on both front & back covers
+  const frontClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
+  frontClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
+  frontClover.position.set(0.48, 0, 0.042);
+  pv.add(frontClover);
+
+  const backClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
+  backClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
+  backClover.rotation.y = Math.PI;
+  backClover.position.set(0, 0, -0.112);
+  bk.add(backClover);
+
+  // Inner projected arcane sigil disc (visible when book opens while casting!)
+  const sigilTex = createMagicCircleTexture(
+    opts.sigilStroke ?? '#ffd166',
+    opts.sigilInner ?? '#fff2b0',
+    opts.sigilVariant ?? 'wind',
+    4,
+  );
+  const innerSigil = new THREE.Mesh(
+    new THREE.CircleGeometry(0.72, 32),
+    new THREE.MeshBasicMaterial({
+      map: sigilTex,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  innerSigil.position.set(0.05, 0, 0.14);
+  bk.add(innerSigil);
+
+  const pl = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: createRadialGlowTexture(opts.glowColor ?? 'rgba(255, 225, 145, 0.85)'),
+      blending: THREE.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+      fog: false,
+    }),
+  );
+  pl.scale.set(0.01, 0.01, 1);
+  pl.position.z = 0.24;
+  g.add(pl);
+
+  if (opts.scale && opts.scale !== 1) {
+    g.scale.setScalar(opts.scale);
+  }
+  g.userData = { pv, bk, pl, innerSigil };
+  return { group: g, pv, bk, pl, innerSigil };
+}
+
+/**
+ * Convenience wrapper for floating ceremony grimoires (Chapter 1 Grimoire Tower).
+ */
+export function buildCeremonyGrimoire(
+  coverColor: number,
+  cloverLeaves: number,
+  emblemColor: number,
+): THREE.Group {
+  return buildAnimeGrimoire({
+    coverColor,
+    cloverLeaves,
+    emblemColor,
+    metalColor: emblemColor,
+    scale: 0.62,
+  }).group;
 }
 
 /**
@@ -904,17 +1148,20 @@ export function buildCeremonyGrimoire(coverColor: number, cloverLeaves: number, 
  */
 export function buildBlackBullsCloak(): THREE.Group {
   const cloak = new THREE.Group();
-  const cloth = mat(0x171620, 0.85, 0.06, true);
-  const gold = mat(0xe3bd52, 0.3, 0.78);
-  const red = mat(0xc42838, 0.75, 0.1);
+  const cloth = mat(0x171620, 0.84, 0.06, true);
+  const gold = mat(0xe3bd52, 0.28, 0.8);
+  const red = mat(0xc42838, 0.72, 0.12);
 
-  // Shoulder mantle & hanging back cape (-Z is back on buildVoxelHuman)
-  addBox(cloak, 0.64, 0.14, 0.36, cloth, 0, 0.72, -0.02, true);
-  addBox(cloak, 0.58, 0.58, 0.07, cloth, 0, 0.42, -0.18, true);
-  addBox(cloak, 0.6, 0.055, 0.08, gold, 0, 0.14, -0.185, false);
-  addBox(cloak, 0.16, 0.16, 0.03, red, 0, 0.48, -0.22, false);
-  // Gold clasp at the front chest (+Z)
-  addBox(cloak, 0.18, 0.11, 0.045, gold, 0, 0.7, 0.165, false);
+  addMeshPart(cloak, new THREE.BoxGeometry(0.68, 0.2, 0.38), cloth, 0, 0.69, -0.02, true);
+  addMeshPart(cloak, new THREE.BoxGeometry(0.6, 0.56, 0.08), cloth, 0, 0.35, -0.19, true);
+  addMeshPart(cloak, new THREE.BoxGeometry(0.6, 0.055, 0.09), gold, 0, 0.07, -0.19, false);
+
+  // Red Black Bulls crest patch on cape back + gold clasp on chest
+  addMeshPart(cloak, new THREE.BoxGeometry(0.15, 0.15, 0.03), red, 0, 0.44, -0.23, false);
+  addMeshPart(cloak, new THREE.BoxGeometry(0.32, 0.032, 0.025), gold, 0, 0.68, 0.182, false);
+
+  cloak.traverse((o) => {
+    o.userData.keepVrmProp = true;
+  });
   return cloak;
 }
-

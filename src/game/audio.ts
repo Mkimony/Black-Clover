@@ -19,10 +19,27 @@ export class SoundEngine {
   private nextTime = 0;
   public muted = false;
   public volume = 1.4;
+  public volumePercent = 80;
   private inCombat = false;
 
   public setCombatMode(active: boolean) {
     this.inCombat = active;
+  }
+
+  private getEffectiveGain(): number {
+    return this.muted ? 0 : (this.volumePercent / 100) * this.volume;
+  }
+
+  public setVolume(percent: number): number {
+    this.volumePercent = Math.max(0, Math.min(100, Math.round(percent)));
+    if (this.volumePercent > 0 && this.muted) {
+      this.muted = false;
+    }
+    if (!this.ctx && this.volumePercent > 0) this.unlock();
+    if (this.musicGain) {
+      this.musicGain.gain.value = this.getEffectiveGain();
+    }
+    return this.volumePercent;
   }
 
   public unlock() {
@@ -49,7 +66,7 @@ export class SoundEngine {
     if (!this.ctx) return;
     const ac = this.ctx;
     this.musicGain = ac.createGain();
-    this.musicGain.gain.value = this.muted ? 0 : this.volume;
+    this.musicGain.gain.value = this.getEffectiveGain();
 
     const lp = ac.createBiquadFilter();
     lp.type = 'lowpass';
@@ -166,13 +183,13 @@ export class SoundEngine {
     this.muted = !this.muted;
     if (!this.ctx) this.unlock();
     if (this.musicGain) {
-      this.musicGain.gain.value = this.muted ? 0 : this.volume;
+      this.musicGain.gain.value = this.getEffectiveGain();
     }
     return this.muted;
   }
 
   public sfx(freq: number, dur = 0.1, type: OscillatorType = 'square', vol = 0.05) {
-    if (this.muted) return;
+    if (this.muted || this.volumePercent <= 0) return;
     try {
       if (!this.ctx) this.unlock();
       if (!this.ctx) return;
@@ -180,7 +197,7 @@ export class SoundEngine {
       const g = this.ctx.createGain();
       o.type = type;
       o.frequency.value = freq;
-      g.gain.value = Math.min(0.35, vol * 2.8);
+      g.gain.value = Math.min(0.35, vol * 2.8 * (this.volumePercent / 100));
       g.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + dur);
       o.connect(g).connect(this.ctx.destination);
       o.start();

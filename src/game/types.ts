@@ -74,21 +74,37 @@ export interface HudSnapshot {
     canContinueChapter2: boolean;
   } | null;
   muted: boolean;
+  volume: number;
+  paused: boolean;
+  camWide: boolean;
+  reducedShake: boolean;
+  objective: string | null;
+  contextLost: boolean;
   flashColor: string | null;
   speedLines: boolean;
   sepia: boolean;
   bw: boolean;
   parryBanner: string | null;
+  minimapVisible: boolean;
+  talkTarget: { name: string; role: string } | null;
 }
 
 export interface GameController {
   startChapter1: () => void;
   startChapter2: () => void;
   restart: () => void;
+  returnToTitle: () => void;
+  togglePause: () => void;
+  setPaused: (paused: boolean) => void;
   skipScene: () => void;
   advanceDialogue: () => void;
   selectChoice: (index: number) => void;
+  talkToNearby: () => void;
   toggleMute: () => void;
+  setVolume: (percent: number) => void;
+  toggleCameraMode: () => void;
+  toggleReducedShake: () => void;
+  setMinimapRect: (rect: { x: number; y: number; width: number; height: number } | null) => void;
   pressKey: (key: string) => void;
   releaseKey: (key: string) => void;
   triggerAttack: () => void;
