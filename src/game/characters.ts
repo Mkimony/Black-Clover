@@ -10,7 +10,7 @@ import {
 } from './textures';
 import { CharacterRig } from './types';
 
-export type VoxelHairStyle = 'spiky' | 'back' | 'side' | 'long' | 'pompadour' | 'none';
+export type VoxelHairStyle = 'spiky' | 'back' | 'side' | 'long' | 'pompadour' | 'twintails' | 'none';
 
 export interface VoxelCharacterSpec {
   skin: number;
@@ -32,6 +32,8 @@ export interface VoxelCharacterSpec {
   stubble?: boolean;
   smirk?: boolean;
   blush?: boolean;
+  bust?: boolean;
+  glasses?: number;
   hat?: 'witch' | 'mask' | 'veil' | 'priest';
   katana?: boolean;
   cigarette?: boolean;
@@ -182,6 +184,133 @@ export function buildDemonSlayerSword(castShadow = true): {
 }
 
 /**
+ * Builds Asta's second Anti-Magic blade, the Demon-Dweller Sword (Shukuma no Tsurugi),
+ * matching the exact hand-grip pivot and API of buildDemonSlayerSword so mid-fight
+ * switching is seamless. Slender blackened-iron double-edged blade, engraved central
+ * fuller with faint cyan/crimson rune ticks, ornate swept crossguard, and ring pommel.
+ */
+export function buildDemonDwellerSword(castShadow = true): {
+  sword: THREE.Group;
+  antiAura: THREE.Mesh;
+} {
+  const sword = new THREE.Group();
+
+  // Sleek, tapered double-edged longsword profile
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(0, -0.06);
+  bladeShape.lineTo(0.135, 0.34);
+  bladeShape.lineTo(0.148, 1.78);
+  bladeShape.lineTo(-0.148, 1.78);
+  bladeShape.lineTo(-0.135, 0.34);
+  bladeShape.closePath();
+
+  const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
+    depth: 0.032,
+    bevelEnabled: true,
+    bevelThickness: 0.012,
+    bevelSize: 0.014,
+    bevelSegments: 2,
+  });
+  bladeGeo.translate(0, 0, -0.016);
+
+  const posAttr = bladeGeo.attributes.position;
+  const uvAttr = bladeGeo.attributes.uv;
+  for (let i = 0; i < posAttr.count; i++) {
+    const px = posAttr.getX(i);
+    const py = posAttr.getY(i);
+    uvAttr.setXY(
+      i,
+      THREE.MathUtils.clamp((px + 0.165) / 0.33, 0, 1),
+      THREE.MathUtils.clamp((py + 0.06) / 1.84, 0, 1),
+    );
+  }
+  uvAttr.needsUpdate = true;
+
+  const bladeTex = createDemonBladeTexture(4);
+  const ironMat = new THREE.MeshStandardMaterial({
+    map: bladeTex,
+    color: 0xd9e6f2,
+    roughness: 0.44,
+    metalness: 0.62,
+  });
+  const blade = new THREE.Mesh(bladeGeo, ironMat);
+  blade.position.y = -1.94;
+  blade.castShadow = castShadow;
+  sword.add(blade);
+
+  // Dark obsidian fuller ridge & etched mana-absorbing rune bands
+  const fullerMat = new THREE.MeshStandardMaterial({
+    color: 0x161926,
+    roughness: 0.42,
+    metalness: 0.72,
+  });
+  addMeshPart(sword, new THREE.BoxGeometry(0.056, 1.56, 0.062), fullerMat, 0, -0.96, 0, false);
+
+  const runeCyanMat = new THREE.MeshBasicMaterial({
+    color: 0x4be6ff,
+    transparent: true,
+    opacity: 0.72,
+  });
+  const runeCrimsonMat = new THREE.MeshBasicMaterial({
+    color: 0xff3b5c,
+    transparent: true,
+    opacity: 0.68,
+  });
+  [-0.42, -0.78, -1.14, -1.46].forEach((ry, i) => {
+    const rMat = i % 2 === 0 ? runeCyanMat : runeCrimsonMat;
+    addMeshPart(sword, new THREE.BoxGeometry(0.095, 0.022, 0.068), rMat, 0, ry, 0, false);
+  });
+
+  // Contoured Anti-Magic cyan-crimson edge aura hugging the slender blade
+  const auraShape = new THREE.Shape();
+  auraShape.moveTo(0, -0.14);
+  auraShape.lineTo(0.205, 0.34);
+  auraShape.lineTo(0.215, 1.84);
+  auraShape.lineTo(-0.215, 1.84);
+  auraShape.lineTo(-0.205, 0.34);
+  auraShape.closePath();
+
+  const auraMat = new THREE.MeshBasicMaterial({
+    color: 0x3de2ff,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const antiAura = new THREE.Mesh(new THREE.ShapeGeometry(auraShape), auraMat);
+  antiAura.position.set(0, -1.94, 0.036);
+  sword.add(antiAura);
+
+  // Ornate swept curved bronze-gold crossguard with diamond collar
+  const guardMat = new THREE.MeshStandardMaterial({
+    color: 0x8f7342,
+    roughness: 0.36,
+    metalness: 0.76,
+  });
+  addMeshPart(sword, new THREE.BoxGeometry(0.56, 0.056, 0.088), guardMat, 0, -0.08, 0, castShadow);
+  [-1, 1].forEach((side) => {
+    const wing = addMeshPart(sword, new THREE.BoxGeometry(0.18, 0.045, 0.072), guardMat, side * 0.29, -0.13, 0, castShadow);
+    wing.rotation.z = side * -0.58;
+    const tip = addMeshPart(sword, new THREE.ConeGeometry(0.032, 0.09, 6), guardMat, side * 0.37, -0.2, 0, false);
+    tip.rotation.z = side * -2.2;
+  });
+  const collar = addMeshPart(sword, new THREE.OctahedronGeometry(0.068, 0), guardMat, 0, -0.08, 0, false);
+  collar.scale.set(0.9, 1.35, 0.78);
+
+  // Slender dark leather grip + signature hollow circular pommel ring
+  const gripMat = mat(0x231d28, 0.72, 0.25);
+  addMeshPart(sword, new THREE.CylinderGeometry(0.032, 0.035, 0.44, 10), gripMat, 0, 0.16, 0, castShadow);
+  [-0.02, 0.12, 0.26, 0.36].forEach((wy) => {
+    addMeshPart(sword, new THREE.TorusGeometry(0.036, 0.008, 6, 12), guardMat, 0, wy, 0, false).rotation.x = Math.PI / 2;
+  });
+  const pommelRing = addMeshPart(sword, new THREE.TorusGeometry(0.068, 0.016, 8, 16), guardMat, 0, 0.45, 0, castShadow);
+  pommelRing.rotation.y = Math.PI / 2;
+
+  return { sword, antiAura };
+}
+
+/**
  * Builds a crisp Minecraft-like blocky voxel humanoid rig (~2.38 units tall)
  * with pixel-art face, boxy cube head, layered voxel hair, squad cloaks,
  * accessories, and articulated limb pivots.
@@ -224,6 +353,11 @@ export function buildVoxelHuman(
   // Blocky Minecraft-style pelvis + chest/tunic torso
   addMeshPart(hips, new THREE.BoxGeometry(0.54 * wMul, 0.2, 0.3), pantsMat, 0, 0.08, 0, castShadow);
   addMeshPart(hips, new THREE.BoxGeometry(0.56 * wMul, 0.58, 0.32), clothMat, 0, 0.47, 0, castShadow);
+  if (spec.bust) {
+    // Subtle stylized voxel chest contour for female characters (matches blocky aesthetic)
+    addMeshPart(hips, new THREE.BoxGeometry(0.46, 0.19, 0.11), clothMat, 0, 0.56, 0.175, castShadow);
+    addMeshPart(hips, new THREE.BoxGeometry(0.4, 0.08, 0.07), clothMat, 0, 0.46, 0.162, false);
+  }
   addMeshPart(hips, new THREE.BoxGeometry(0.32 * wMul, 0.12, 0.335), collarMat, 0, 0.73, 0.005, false);
 
   // Yuno's Four-Leaf Clover emerald necklace pendant
@@ -326,6 +460,26 @@ export function buildVoxelHuman(
     addMeshPart(cig, new THREE.BoxGeometry(0.03, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: 0xff6228 }), 0, 0, 0.08, false);
   }
 
+  // Iconic tinted sunglasses (Magna Swing)
+  if (spec.glasses !== undefined) {
+    const lensMat = new THREE.MeshStandardMaterial({
+      color: spec.glasses,
+      emissive: spec.glasses,
+      emissiveIntensity: 0.22,
+      roughness: 0.2,
+      metalness: 0.6,
+    });
+    const frameMat = mat(0x16141a, 0.4, 0.5);
+    addMeshPart(head, new THREE.BoxGeometry(0.5, 0.035, 0.05), frameMat, 0, 0.08, 0.295, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.18, 0.11, 0.045), frameMat, -0.13, 0.04, 0.292, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.18, 0.11, 0.045), frameMat, 0.13, 0.04, 0.292, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.14, 0.075, 0.05), lensMat, -0.13, 0.04, 0.298, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.14, 0.075, 0.05), lensMat, 0.13, 0.04, 0.298, false);
+    // Side arms of sunglasses
+    addMeshPart(head, new THREE.BoxGeometry(0.035, 0.035, 0.36), frameMat, -0.285, 0.07, 0.12, false);
+    addMeshPart(head, new THREE.BoxGeometry(0.035, 0.035, 0.36), frameMat, 0.285, 0.07, 0.12, false);
+  }
+
   // Layered blocky voxel hair
   const hair = new THREE.Group();
   head.add(hair);
@@ -353,27 +507,258 @@ export function buildVoxelHuman(
 
   // Iconic blocky headgear (masks, witch hat, nun veil, priest collar)
   if (spec.hat === 'mask') {
-    const maskMat = mat(0xd8d8e2, 0.28, 0.78, true);
-    const goldMat = mat(0xe6be54, 0.25, 0.84);
-    addMeshPart(head, new THREE.BoxGeometry(0.58, 0.26, 0.58), maskMat, 0, 0.16, 0.005, castShadow);
-    addMeshPart(head, new THREE.BoxGeometry(0.08, 0.28, 0.04), goldMat, 0, 0.16, 0.305, false);
-    addMeshPart(head, new THREE.BoxGeometry(0.11, 0.06, 0.03), mat(0x10121e), -0.14, 0.1, 0.3, false);
-    addMeshPart(head, new THREE.BoxGeometry(0.11, 0.06, 0.03), mat(0x10121e), 0.14, 0.1, 0.3, false);
-    [-1, 1].forEach((s) => {
-      const wing = addMeshPart(head, new THREE.BoxGeometry(0.14, 0.22, 0.06), goldMat, s * 0.33, 0.26, 0.06, false);
-      wing.rotation.z = -s * 0.38;
+    // William Vangeance's exact helmet from reference photo:
+    // Asymmetric gold (viewer left / right cheek) & royal-blue (viewer right / left cheek) shell,
+    // red-rimmed & white-rimmed almond eye cutouts, swept-back ribbed gold crown lobes,
+    // twin tall white feathers with fine dark rachis/vane ticks, and asymmetric red + white fur puffs.
+    const goldBone = mat(0xd8c28a, 0.42, 0.24, true);
+    const goldShade = mat(0xbda66e, 0.48, 0.2);
+    const blueSide = mat(0x1f5f94, 0.34, 0.26, true);
+    const redFur = mat(0xc41820, 0.96, 0.0);
+    const whiteFur = mat(0xf2f4f8, 0.94, 0.0);
+    const voidEye = mat(0x0c0b10, 0.92, 0.05);
+    const whiteTrim = mat(0xeef2f8, 0.4, 0.15);
+    const redTrim = mat(0xb82428, 0.4, 0.15);
+
+    const helm = new THREE.Group();
+    helm.position.set(0, 0.08, 0.01);
+
+    // Build crisp asymmetric front-face canvas texture (viewer left = gold + red eye, viewer right = blue + white eye)
+    const faceCanv = document.createElement('canvas');
+    faceCanv.width = 256;
+    faceCanv.height = 192;
+    const fctx = faceCanv.getContext('2d');
+    if (fctx) {
+      // Base split: right side of character (x < 128 on front) = champagne gold; left side = royal blue
+      fctx.fillStyle = '#d8c28a';
+      fctx.fillRect(0, 0, 128, 192);
+      fctx.fillStyle = '#1f5f94';
+      fctx.fillRect(128, 0, 128, 192);
+
+      // Subtle shaded nose bridge seam curving down center
+      const bridgeGrad = fctx.createLinearGradient(110, 0, 146, 0);
+      bridgeGrad.addColorStop(0, '#c6ae76');
+      bridgeGrad.addColorStop(0.55, '#dfd0a0');
+      bridgeGrad.addColorStop(1, '#c6ae76');
+      fctx.fillStyle = bridgeGrad;
+      fctx.beginPath();
+      fctx.moveTo(116, 0);
+      fctx.lineTo(134, 0);
+      fctx.lineTo(138, 184);
+      fctx.lineTo(110, 184);
+      fctx.closePath();
+      fctx.fill();
+
+      // Right eye (viewer left, on gold half): dark almond slit with bold crimson flame trim
+      fctx.save();
+      fctx.strokeStyle = '#b42224';
+      fctx.lineWidth = 8;
+      fctx.lineCap = 'round';
+      fctx.beginPath();
+      fctx.moveTo(28, 108);
+      fctx.quadraticCurveTo(68, 72, 106, 122);
+      fctx.quadraticCurveTo(66, 142, 28, 108);
+      fctx.closePath();
+      fctx.fillStyle = '#0d0b10';
+      fctx.fill();
+      fctx.stroke();
+      // Upward flame wisps on red trim
+      fctx.lineWidth = 5;
+      fctx.beginPath();
+      fctx.moveTo(42, 92);
+      fctx.quadraticCurveTo(32, 66, 48, 56);
+      fctx.moveTo(64, 84);
+      fctx.quadraticCurveTo(60, 58, 76, 52);
+      fctx.moveTo(86, 98);
+      fctx.quadraticCurveTo(92, 76, 104, 70);
+      fctx.stroke();
+      fctx.restore();
+
+      // Left eye (viewer right, on blue half): dark almond slit with crisp white stylized flame trim
+      fctx.save();
+      fctx.strokeStyle = '#eef3fa';
+      fctx.lineWidth = 7;
+      fctx.lineCap = 'round';
+      fctx.beginPath();
+      fctx.moveTo(150, 122);
+      fctx.quadraticCurveTo(188, 72, 228, 108);
+      fctx.quadraticCurveTo(190, 142, 150, 122);
+      fctx.closePath();
+      fctx.fillStyle = '#0d0b10';
+      fctx.fill();
+      fctx.stroke();
+      // Sweeping white flame/eyelash curls
+      fctx.lineWidth = 4.5;
+      fctx.beginPath();
+      fctx.moveTo(164, 98);
+      fctx.quadraticCurveTo(168, 68, 186, 56);
+      fctx.moveTo(190, 86);
+      fctx.quadraticCurveTo(206, 62, 224, 58);
+      fctx.moveTo(212, 100);
+      fctx.quadraticCurveTo(230, 88, 240, 82);
+      fctx.stroke();
+      fctx.restore();
+    }
+    const faceTex = new THREE.CanvasTexture(faceCanv);
+    faceTex.colorSpace = THREE.SRGBColorSpace;
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: faceTex,
+      roughness: 0.36,
+      metalness: 0.22,
     });
+
+    // Core curved dome helmet shell (blue left side, gold right side)
+    const shellBlue = addMeshPart(
+      helm,
+      new THREE.SphereGeometry(0.355, 22, 16, 0, Math.PI, 0, Math.PI * 0.62),
+      blueSide,
+      0,
+      0.08,
+      0.0,
+      castShadow,
+    );
+    shellBlue.scale.set(0.97, 0.94, 1.02);
+    const shellGold = addMeshPart(
+      helm,
+      new THREE.SphereGeometry(0.355, 22, 16, Math.PI, Math.PI, 0, Math.PI * 0.62),
+      goldBone,
+      0,
+      0.08,
+      0.0,
+      castShadow,
+    );
+    shellGold.scale.set(0.97, 0.94, 1.02);
+
+    // Rounded lower front faceplate wrapping the painted red/white eyes cleanly over the brow & nose
+    const visorFace = addMeshPart(
+      helm,
+      new THREE.CylinderGeometry(0.352, 0.325, 0.3, 20, 1, false, -Math.PI * 0.44, Math.PI * 0.88),
+      faceMat,
+      0,
+      0.03,
+      0.015,
+      castShadow,
+    );
+    visorFace.scale.set(0.96, 1.0, 1.02);
+
+    // Central raised nose ridge separating the gold and blue halves
+    const noseRidge = addMeshPart(helm, new THREE.BoxGeometry(0.055, 0.28, 0.055), goldBone, 0.0, 0.0, 0.338, false);
+    noseRidge.rotation.x = 0.08;
+    // Small 3D relief rims flanking the painted eyes so they pop at every angle
+    const eyeReliefR = addMeshPart(helm, new THREE.BoxGeometry(0.03, 0.03, 0.02), redTrim, -0.13, 0.06, 0.33, false);
+    eyeReliefR.rotation.z = 0.25;
+    const eyeReliefL = addMeshPart(helm, new THREE.BoxGeometry(0.03, 0.03, 0.02), whiteTrim, 0.13, 0.06, 0.33, false);
+    eyeReliefL.rotation.z = -0.25;
+    voidEye.side = THREE.FrontSide;
+
+    // Iconic sculpted overlapping RIBBED GOLD CROWN LOBES sweeping backward across the top & side!
+    const lobeGeo = new THREE.CapsuleGeometry(0.052, 0.34, 6, 10);
+    [-0.22, -0.12, -0.02, 0.08, 0.18].forEach((lx, i) => {
+      const lobe = addMeshPart(helm, lobeGeo, i % 2 === 0 ? goldBone : goldShade, lx, 0.31 - Math.abs(lx) * 0.38, -0.01, castShadow);
+      lobe.rotation.set(Math.PI * 0.44 + Math.abs(lx) * 0.18, 0, -lx * 0.9);
+    });
+    // Additional horizontal ribbed gold fingers wrapping the blue left temple (seen clearly in right photo!)
+    [0.14, 0.05, -0.04].forEach((ly, i) => {
+      const sideLobe = addMeshPart(helm, lobeGeo, i % 2 === 0 ? goldBone : goldShade, 0.31, ly + 0.08, -0.06, castShadow);
+      sideLobe.scale.set(0.86, 0.84, 0.9);
+      sideLobe.rotation.set(Math.PI * 0.46 + (i - 1) * 0.1, 0.24, -0.12);
+    });
+    // Right-side gold dome cheek lobes framing the gold half back to the red fur
+    [0.14, 0.05].forEach((ly, i) => {
+      const rLobe = addMeshPart(helm, lobeGeo, i % 2 === 0 ? goldBone : goldShade, -0.305, ly + 0.08, -0.05, castShadow);
+      rLobe.scale.set(0.82, 0.82, 0.86);
+      rLobe.rotation.set(Math.PI * 0.46 + i * 0.08, -0.2, 0.1);
+    });
+
+    // Build crisp feathered CanvasTexture for the two tall sweeping white feathers
+    const fCanv = document.createElement('canvas');
+    fCanv.width = 64;
+    fCanv.height = 192;
+    const fc = fCanv.getContext('2d');
+    if (fc) {
+      fc.fillStyle = '#f2f4f8';
+      fc.fillRect(0, 0, 64, 192);
+      fc.strokeStyle = '#9aa3b4';
+      fc.lineWidth = 2;
+      fc.beginPath();
+      fc.moveTo(32, 8);
+      fc.lineTo(32, 188);
+      fc.stroke();
+      fc.strokeStyle = '#626b7c';
+      fc.lineWidth = 1.6;
+      for (let y = 20; y < 178; y += 16) {
+        fc.beginPath();
+        fc.moveTo(32, y + 6);
+        fc.lineTo(6, y - 4);
+        fc.moveTo(32, y + 6);
+        fc.lineTo(58, y - 4);
+        fc.stroke();
+      }
+    }
+    const featherTex = new THREE.CanvasTexture(fCanv);
+    featherTex.colorSpace = THREE.SRGBColorSpace;
+    const featherMat = new THREE.MeshStandardMaterial({
+      map: featherTex,
+      roughness: 0.62,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    });
+
+    // Two tall iconic white feathers rising prominently UP and BACK from the rear crown
+    const featherShape = new THREE.Shape();
+    featherShape.moveTo(0, 0);
+    featherShape.quadraticCurveTo(0.095, 0.24, 0.078, 0.56);
+    featherShape.quadraticCurveTo(0.02, 0.72, 0, 0.78);
+    featherShape.quadraticCurveTo(-0.02, 0.72, -0.078, 0.56);
+    featherShape.quadraticCurveTo(-0.095, 0.24, 0, 0);
+    const featherGeo = new THREE.ExtrudeGeometry(featherShape, { depth: 0.014, bevelEnabled: false });
+
+    const featherL = addMeshPart(helm, featherGeo, featherMat, 0.14, 0.28, -0.18, castShadow);
+    featherL.rotation.set(-0.46, 0.22, -0.22);
+    const featherR = addMeshPart(helm, featherGeo, featherMat, -0.1, 0.28, -0.2, castShadow);
+    featherR.rotation.set(-0.56, -0.16, 0.14);
+
+    // Fluffy asymmetric fur trim: WHITE fur wrapping left side + back rim, CRIMSON RED puffs on right cheek & rear crest!
+    const puffGeo = new THREE.IcosahedronGeometry(0.115, 1);
+    const whitePuffs: Array<[number, number, number, number]> = [
+      [0.32, -0.02, 0.02, 1.0],
+      [0.34, -0.05, -0.1, 1.05],
+      [0.26, -0.04, -0.23, 1.08],
+      [0.12, -0.04, -0.32, 1.02],
+      [-0.02, -0.03, -0.35, 1.0],
+      [0.06, 0.28, -0.28, 1.15], // white upper plume cushion behind feathers
+    ];
+    whitePuffs.forEach(([px, py, pz, sc]) => {
+      const p = addMeshPart(helm, puffGeo, whiteFur, px, py, pz, false);
+      p.scale.set(sc * 1.1, sc * 0.92, sc * 1.1);
+    });
+
+    const redPuffs: Array<[number, number, number, number]> = [
+      [-0.31, -0.02, 0.04, 1.08],
+      [-0.34, -0.04, -0.1, 1.12],
+      [-0.27, -0.02, -0.23, 1.15],
+      [-0.14, 0.04, -0.34, 1.2],
+      [-0.02, 0.13, -0.36, 1.12],
+      [0.14, 0.12, -0.34, 1.16],
+    ];
+    redPuffs.forEach(([px, py, pz, sc]) => {
+      const p = addMeshPart(helm, puffGeo, redFur, px, py, pz, false);
+      p.scale.set(sc * 1.15, sc * 1.05, sc * 1.12);
+    });
+
+    head.add(helm);
   } else if (spec.hat === 'witch') {
     const hatMat = mat(0x4a2468, 0.78, 0.06, true);
     const bandMatHat = mat(0xf092b4, 0.65, 0.1);
     const hatGroup = new THREE.Group();
     hatGroup.position.set(0, 0.32, 0);
     hatGroup.rotation.z = -0.08;
-    addMeshPart(hatGroup, new THREE.BoxGeometry(0.96, 0.06, 0.96), hatMat, 0, 0, 0, castShadow);
-    addMeshPart(hatGroup, new THREE.BoxGeometry(0.6, 0.14, 0.6), bandMatHat, 0, 0.09, 0, false);
-    addMeshPart(hatGroup, new THREE.BoxGeometry(0.46, 0.24, 0.46), hatMat, 0, 0.28, -0.02, castShadow);
-    const tip = addMeshPart(hatGroup, new THREE.BoxGeometry(0.24, 0.28, 0.24), hatMat, 0, 0.5, -0.06, castShadow);
-    tip.rotation.x = -0.22;
+    addMeshPart(hatGroup, new THREE.BoxGeometry(1.12, 0.065, 1.12), hatMat, 0, 0, 0, castShadow);
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.64, 0.14, 0.64), bandMatHat, 0, 0.09, 0, false);
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.14, 0.11, 0.05), metalMat, 0, 0.09, 0.33, false);
+    addMeshPart(hatGroup, new THREE.BoxGeometry(0.48, 0.28, 0.48), hatMat, 0, 0.29, -0.02, castShadow);
+    const tip = addMeshPart(hatGroup, new THREE.BoxGeometry(0.24, 0.34, 0.24), hatMat, 0, 0.56, -0.09, castShadow);
+    tip.rotation.x = -0.32;
     head.add(hatGroup);
   } else if (spec.hat === 'veil') {
     const veilMat = mat(0x191a24, 0.85, 0.04, true);
@@ -507,11 +892,24 @@ function buildVoxelHair(
     addBlockLock(0.1, 0.42, 0.12, -0.26, -0.02, 0.14, 0, 0.05);
     addBlockLock(0.1, 0.42, 0.12, 0.26, -0.02, 0.14, 0, -0.05);
     addBlockLock(0.36, 0.12, 0.09, 0, 0.25, 0.28, 0.1, 0);
+  } else if (style === 'twintails') {
+    // Noelle Silva's iconic twin-tails with dark violet ribbon ties + framing bangs
+    addBlockLock(0.38, 0.13, 0.09, 0, 0.25, 0.28, 0.12, 0);
+    addBlockLock(0.11, 0.44, 0.11, -0.27, -0.02, 0.12, 0, 0.06);
+    addBlockLock(0.11, 0.44, 0.11, 0.27, -0.02, 0.12, 0, -0.06);
+    const ribbonMat = mat(0x5a2d7c, 0.6, 0.1);
+    [-1, 1].forEach((side) => {
+      addMeshPart(hair, new THREE.BoxGeometry(0.15, 0.14, 0.15), ribbonMat, side * 0.36, 0.24, -0.1, false);
+      const tUpper = addBlockLock(0.17, 0.34, 0.17, side * 0.43, 0.08, -0.12, 0.12, -side * 0.24);
+      tUpper.rotation.z = -side * 0.28;
+      const tLower = addBlockLock(0.14, 0.42, 0.14, side * 0.5, -0.24, -0.16, 0.16, -side * 0.14);
+      tLower.rotation.z = -side * 0.12;
+    });
   } else if (style === 'pompadour') {
-    // Sekke's tall blocky curved bronze pompadour crest
-    const pomp = addBlockLock(0.22, 0.24, 0.44, 0, 0.41, 0.14, -0.18, 0);
-    pomp.rotation.x = -0.18;
-    addBlockLock(0.18, 0.18, 0.22, 0, 0.42, 0.34, -0.35, 0);
+    // Bold curved pompadour crest (Sekke / Magna Swing)
+    const pomp = addBlockLock(0.26, 0.28, 0.48, 0, 0.42, 0.15, -0.18, 0);
+    pomp.rotation.x = -0.2;
+    addBlockLock(0.22, 0.22, 0.26, 0, 0.45, 0.38, -0.36, 0);
   }
 }
 
@@ -972,7 +1370,9 @@ export interface AnimeGrimoireHandles {
 export function buildAnimeGrimoire(opts: {
   coverColor: number;
   coverMap?: THREE.Texture;
+  backCoverMap?: THREE.Texture;
   hideTrimFrame?: boolean;
+  hideEmblems?: boolean;
   cloverLeaves: number;
   emblemColor: number;
   emblemRimColor?: number;
@@ -987,17 +1387,38 @@ export function buildAnimeGrimoire(opts: {
   const bk = new THREE.Group();
   g.add(bk);
 
+  const hasFrontMap = Boolean(opts.coverMap);
+  const hasBackMap = Boolean(opts.backCoverMap);
+  const useWeatheredLeather = hasBackMap || (hasFrontMap && Boolean(opts.hideEmblems));
+
   const coverMat = new THREE.MeshStandardMaterial({
     map: opts.coverMap ?? null,
-    color: opts.coverMap ? 0xffffff : opts.coverColor,
-    roughness: opts.coverMap ? 0.72 : 0.56,
-    metalness: opts.coverMap ? 0.08 : 0.16,
+    color: hasFrontMap ? 0xffffff : opts.coverColor,
+    roughness: hasFrontMap ? 0.72 : 0.56,
+    metalness: hasFrontMap ? 0.08 : 0.16,
+  });
+  const backCoverMat = hasBackMap
+    ? new THREE.MeshStandardMaterial({
+        map: opts.backCoverMap,
+        color: 0xffffff,
+        roughness: 0.72,
+        metalness: 0.08,
+      })
+    : coverMat;
+  const leatherEdgeMat = new THREE.MeshStandardMaterial({
+    color: 0x261d18,
+    roughness: 0.78,
+    metalness: 0.08,
   });
   const spineMat = new THREE.MeshStandardMaterial({
-    map: opts.coverMap ?? null,
-    color: opts.coverMap ? 0x5c181d : new THREE.Color(opts.coverColor).multiplyScalar(0.55),
-    roughness: 0.7,
-    metalness: 0.1,
+    map: useWeatheredLeather ? null : (opts.coverMap ?? null),
+    color: useWeatheredLeather
+      ? 0x241b16
+      : hasFrontMap
+        ? 0x5c181d
+        : new THREE.Color(opts.coverColor).multiplyScalar(0.55),
+    roughness: 0.76,
+    metalness: 0.08,
   });
   const metalCol = opts.metalColor ?? 0xd8b85c;
   const trimMat = new THREE.MeshStandardMaterial({
@@ -1015,7 +1436,12 @@ export function buildAnimeGrimoire(opts: {
   });
 
   // Back cover + parchment block + ribbed rounded spine
-  const backC = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 0.065), coverMat);
+  const backC = new THREE.Mesh(
+    new THREE.BoxGeometry(0.98, 1.28, 0.065),
+    useWeatheredLeather
+      ? [leatherEdgeMat, leatherEdgeMat, leatherEdgeMat, leatherEdgeMat, leatherEdgeMat, backCoverMat]
+      : backCoverMat,
+  );
   backC.position.z = -0.07;
   bk.add(backC);
 
@@ -1042,7 +1468,12 @@ export function buildAnimeGrimoire(opts: {
   pv.position.set(-0.48, 0, 0.095);
   bk.add(pv);
 
-  const frontC = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.28, 0.06), coverMat);
+  const frontC = new THREE.Mesh(
+    new THREE.BoxGeometry(0.98, 1.28, 0.06),
+    useWeatheredLeather
+      ? [leatherEdgeMat, leatherEdgeMat, leatherEdgeMat, leatherEdgeMat, coverMat, leatherEdgeMat]
+      : coverMat,
+  );
   frontC.position.x = 0.48;
   pv.add(frontC);
 
@@ -1073,17 +1504,19 @@ export function buildAnimeGrimoire(opts: {
     pv.add(frameOuter);
   }
 
-  // Sculpted Clover emblems centered on both front & back covers
-  const frontClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
-  frontClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
-  frontClover.position.set(0.48, 0, 0.042);
-  pv.add(frontClover);
+  // Sculpted Clover emblems centered on both front & back covers (skipped when artwork already includes embossed emblems)
+  if (!opts.hideEmblems) {
+    const frontClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
+    frontClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
+    frontClover.position.set(0.48, 0, 0.042);
+    pv.add(frontClover);
 
-  const backClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
-  backClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
-  backClover.rotation.y = Math.PI;
-  backClover.position.set(0, 0, -0.112);
-  bk.add(backClover);
+    const backClover = buildSculptedCloverEmblem(opts.cloverLeaves, opts.emblemColor, opts.emblemRimColor);
+    backClover.scale.setScalar(opts.hideTrimFrame ? 0.78 : 0.68);
+    backClover.rotation.y = Math.PI;
+    backClover.position.set(0, 0, -0.112);
+    bk.add(backClover);
+  }
 
   // Inner projected arcane sigil disc (visible when book opens while casting!)
   const sigilTex = createMagicCircleTexture(
