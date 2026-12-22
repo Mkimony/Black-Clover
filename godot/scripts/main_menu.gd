@@ -12,12 +12,12 @@ extends Node3D
 var orbit_angle: float = 0.25
 var backdrop_index: int = 0
 var backdrop_list: Array[String] = ["saussy_village", "hage_village", "royal_capital"]
-var arc_panel: PanelContainer
-var location_label: Label
-var menu_buttons_col: VBoxContainer
+var arc_panel: PanelContainer = null
+var location_label: Label = null
+var menu_buttons_col: VBoxContainer = null
 
 func _ready() -> void:
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Input.set_mouse_mode(Input.MOUSE_MODE_VISIBLE)
 	_load_hero()
 	_load_backdrop(backdrop_list[backdrop_index])
 	_build_ui()
@@ -41,43 +41,43 @@ func _make_panel_style(bg: Color, border: Color, border_w: int = 1, radius: int 
 	return st
 
 func _style_button(btn: Button, accent: bool = false) -> void:
-	var normal: StyleBoxFlat = _make_panel_style(
-		Color(0.55, 0.08, 0.16, 0.92) if accent else Color(0.06, 0.08, 0.12, 0.84),
-		Color(0.92, 0.74, 0.36, 0.95) if accent else Color(0.72, 0.57, 0.30, 0.75),
-		2 if accent else 1,
-		5
-	)
-	var hover: StyleBoxFlat = _make_panel_style(
-		Color(0.74, 0.12, 0.22, 0.96) if accent else Color(0.14, 0.17, 0.24, 0.94),
-		Color(1.0, 0.84, 0.45, 1.0),
-		2,
-		5
-	)
-	var pressed: StyleBoxFlat = _make_panel_style(
-		Color(0.38, 0.05, 0.12, 0.98) if accent else Color(0.09, 0.11, 0.16, 0.98),
-		Color(1.0, 0.84, 0.45, 1.0),
-		2,
-		5
-	)
+	var n_bg: Color = Color(0.06, 0.08, 0.12, 0.84)
+	var n_br: Color = Color(0.72, 0.57, 0.30, 0.75)
+	var n_bw: int = 1
+	var h_bg: Color = Color(0.14, 0.17, 0.24, 0.94)
+	var p_bg: Color = Color(0.09, 0.11, 0.16, 0.98)
+	var f_sz: int = 15
+	if accent:
+		n_bg = Color(0.55, 0.08, 0.16, 0.92)
+		n_br = Color(0.92, 0.74, 0.36, 0.95)
+		n_bw = 2
+		h_bg = Color(0.74, 0.12, 0.22, 0.96)
+		p_bg = Color(0.38, 0.05, 0.12, 0.98)
+		f_sz = 18
+	var normal: StyleBoxFlat = _make_panel_style(n_bg, n_br, n_bw, 5)
+	var hover: StyleBoxFlat = _make_panel_style(h_bg, Color(1.0, 0.84, 0.45, 1.0), 2, 5)
+	var pressed: StyleBoxFlat = _make_panel_style(p_bg, Color(1.0, 0.84, 0.45, 1.0), 2, 5)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", pressed)
 	btn.add_theme_stylebox_override("focus", hover)
 	btn.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84, 1.0))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.98, 0.92, 1.0))
-	btn.add_theme_font_size_override("font_size", 18 if accent else 15)
+	btn.add_theme_font_size_override("font_size", f_sz)
 
 func _load_hero() -> void:
 	for c: Node in hero_holder.get_children():
 		c.queue_free()
 	var path: String = "res://assets/models/characters/asta.glb"
 	if ResourceLoader.exists(path):
-		var packed: PackedScene = load(path) as PackedScene
-		if packed != null:
-			var inst: Node3D = packed.instantiate() as Node3D
-			if inst != null:
-				inst.rotation.y = 0.28
-				hero_holder.add_child(inst)
+		var res: Resource = ResourceLoader.load(path)
+		if res is PackedScene:
+			var packed: PackedScene = res
+			var inst: Node = packed.instantiate()
+			if inst is Node3D:
+				var hero: Node3D = inst
+				hero.rotation.y = 0.28
+				hero_holder.add_child(hero)
 
 func _load_backdrop(scene_id: String) -> void:
 	backdrop.call("setup_scene", scene_id, world_env)
@@ -198,14 +198,15 @@ func _build_ui() -> void:
 		["Hage Village Tour", "sekke", "hage_village"],
 		["Royal Capital Tour", "magna", "royal_capital"],
 	]
-	for entry in presets:
-		var p: Array = entry as Array
-		var b: Button = Button.new()
-		b.text = str(p[0])
-		b.custom_minimum_size = Vector2(300.0, 36.0)
-		_style_button(b, false)
-		b.pressed.connect(_start_match.bind(str(p[1]), str(p[2])))
-		arc_box.add_child(b)
+	for i: int in range(presets.size()):
+		if presets[i] is Array:
+			var p: Array = presets[i]
+			var b: Button = Button.new()
+			b.text = str(p[0])
+			b.custom_minimum_size = Vector2(300.0, 36.0)
+			_style_button(b, false)
+			b.pressed.connect(_start_match.bind(str(p[1]), str(p[2])))
+			arc_box.add_child(b)
 
 	# Bottom-Left Backdrop Switcher Pill
 	var loc_row: HBoxContainer = HBoxContainer.new()
@@ -263,11 +264,12 @@ func _cycle_backdrop(dir: int) -> void:
 	_load_backdrop(backdrop_list[backdrop_index])
 
 func _toggle_arc_panel() -> void:
-	arc_panel.visible = not arc_panel.visible
+	if arc_panel != null:
+		arc_panel.visible = not arc_panel.visible
 
 func _start_match(boss_id: String, arena_id: String) -> void:
-	GameState.pending_boss_id = boss_id
-	GameState.pending_arena_id = arena_id
+	GameState.set("pending_boss_id", boss_id)
+	GameState.set("pending_arena_id", arena_id)
 	get_tree().change_scene_to_file("res://scenes/main.tscn")
 
 func _open_gallery() -> void:

@@ -19,7 +19,11 @@ func _ready() -> void:
 	hud.connect("switch_requested", _load_match)
 	hud.connect("gallery_requested", _open_showcase)
 	hud.connect("main_menu_requested", _open_main_menu)
-	_load_match(GameState.pending_boss_id, GameState.pending_arena_id)
+	var pb: Variant = GameState.get("pending_boss_id")
+	var pa: Variant = GameState.get("pending_arena_id")
+	var start_boss: String = str(pb) if pb != null else "heath"
+	var start_arena: String = str(pa) if pa != null else "saussy_village"
+	_load_match(start_boss, start_arena)
 
 func _load_match(boss_id: String, arena_id: String) -> void:
 	get_tree().paused = false

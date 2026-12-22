@@ -95,22 +95,17 @@ func _style_bar(bar: ProgressBar, fill_col: Color, bg_col: Color, radius: int = 
 	bar.add_theme_stylebox_override("fill", fill)
 
 func _style_menu_button(btn: Button, accent: bool = false) -> void:
-	var normal: StyleBoxFlat = _make_box(
-		Color(0.55, 0.09, 0.17, 0.94) if accent else Color(0.08, 0.10, 0.15, 0.92),
-		Color(0.92, 0.74, 0.36, 0.95) if accent else Color(0.72, 0.57, 0.30, 0.72),
-		2 if accent else 1,
-		2 if accent else 1,
-		2 if accent else 1,
-		2 if accent else 1,
-		5,
-		14.0,
-		8.0
-	)
-	var hover: StyleBoxFlat = _make_box(
-		Color(0.72, 0.14, 0.24, 0.98) if accent else Color(0.16, 0.19, 0.27, 0.96),
-		Color(1.0, 0.84, 0.45, 1.0),
-		2, 2, 2, 2, 5, 14.0, 8.0
-	)
+	var n_bg: Color = Color(0.08, 0.10, 0.15, 0.92)
+	var n_br: Color = Color(0.72, 0.57, 0.30, 0.72)
+	var n_bw: int = 1
+	var h_bg: Color = Color(0.16, 0.19, 0.27, 0.96)
+	if accent:
+		n_bg = Color(0.55, 0.09, 0.17, 0.94)
+		n_br = Color(0.92, 0.74, 0.36, 0.95)
+		n_bw = 2
+		h_bg = Color(0.72, 0.14, 0.24, 0.98)
+	var normal: StyleBoxFlat = _make_box(n_bg, n_br, n_bw, n_bw, n_bw, n_bw, 5, 14.0, 8.0)
+	var hover: StyleBoxFlat = _make_box(h_bg, Color(1.0, 0.84, 0.45, 1.0), 2, 2, 2, 2, 5, 14.0, 8.0)
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", hover)
@@ -405,14 +400,15 @@ func _build_ui() -> void:
 		["Hage Tour", "sekke", "hage_village"],
 		["Capital Tour", "magna", "royal_capital"],
 	]
-	for entry in presets:
-		var p: Array = entry as Array
-		var btn: Button = Button.new()
-		btn.text = str(p[0])
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_style_menu_button(btn, false)
-		btn.pressed.connect(_on_preset_pressed.bind(str(p[1]), str(p[2])))
-		grid.add_child(btn)
+	for i: int in range(presets.size()):
+		if presets[i] is Array:
+			var p: Array = presets[i]
+			var btn: Button = Button.new()
+			btn.text = str(p[0])
+			btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_style_menu_button(btn, false)
+			btn.pressed.connect(_on_preset_pressed.bind(str(p[1]), str(p[2])))
+			grid.add_child(btn)
 
 	var bottom_row: HBoxContainer = HBoxContainer.new()
 	bottom_row.add_theme_constant_override("separation", 8)
