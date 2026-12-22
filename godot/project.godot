@@ -8,7 +8,7 @@ config_version=5
 
 config/name="Clover Chronicle 3D"
 config/description="3D action RPG remake ported from the browser build — Saussy Village, Colosseum, multi-phase anime boss fights, Anti-Magic sword combat, and dynamic cel shading."
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
 
 [autoload]

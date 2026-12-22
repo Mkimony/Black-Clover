@@ -250,8 +250,9 @@ func _fire_antimagic_wave() -> void:
 		dir = (boss_node.global_position - global_position).normalized()
 	dir.y = 0.0
 	bolt.set("direction", dir)
-	bolt.global_position = global_position + Vector3(0.0, 1.25, 0.0) + dir * 1.1
+	var spawn_pos: Vector3 = global_position + Vector3(0.0, 1.25, 0.0) + dir * 1.1
 	get_parent().add_child(bolt)
+	bolt.global_position = spawn_pos
 	GameState.emit_shout("Asta", "Anti-Magic", "Black Slash Wave!", "#ff3556", true)
 
 func _reflect_nearby_bolts(from_parry: bool, perfect: bool) -> void:

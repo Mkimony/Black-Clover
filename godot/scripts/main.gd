@@ -1,7 +1,7 @@
 extends Node3D
 
 ## Main playable scene controller for Clover Chronicle 3D (Godot 4.8).
-## Loads all exported .glb characters, buildings, and props straight from res://assets/models/.
+## Reads chosen boss/arena from GameState (set by Main Menu) and wires Pause/Menu navigation.
 
 @onready var world_env: WorldEnvironment = $WorldEnvironment
 @onready var arena: Node3D = $Arena
@@ -11,14 +11,18 @@ extends Node3D
 @onready var hud: CanvasLayer = $HUD
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	hud.process_mode = Node.PROCESS_MODE_ALWAYS
 	asta.set("boss_node", boss)
 	boss.set("player_node", asta)
 	boss.set("arena_node", arena)
 	hud.connect("switch_requested", _load_match)
 	hud.connect("gallery_requested", _open_showcase)
-	_load_match("heath", "saussy_village")
+	hud.connect("main_menu_requested", _open_main_menu)
+	_load_match(GameState.pending_boss_id, GameState.pending_arena_id)
 
 func _load_match(boss_id: String, arena_id: String) -> void:
+	get_tree().paused = false
 	for b: Node in get_tree().get_nodes_in_group("magic_bolts"):
 		b.queue_free()
 
@@ -39,7 +43,12 @@ func _load_match(boss_id: String, arena_id: String) -> void:
 	boss.call("load_boss_model", boss_id)
 
 func _open_showcase() -> void:
+	get_tree().paused = false
 	get_tree().change_scene_to_file("res://scenes/asset_showcase.tscn")
+
+func _open_main_menu() -> void:
+	get_tree().paused = false
+	get_tree().change_scene_to_file("res://scenes/main_menu.tscn")
 
 func _physics_process(delta: float) -> void:
 	if asta == null or boss == null:

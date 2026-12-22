@@ -11,6 +11,8 @@ signal dialogue_requested(speaker: String, text: String)
 const SAVE_PATH: String = "user://save.json"
 
 var current_scene_id: String = "saussy_village"
+var pending_boss_id: String = "heath"
+var pending_arena_id: String = "saussy_village"
 var saussy_mist_cleared: bool = false
 
 var asta_hp: float = 100.0

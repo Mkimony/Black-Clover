@@ -301,6 +301,6 @@ func set_mist_cleared(cleared: bool) -> void:
 		env.ambient_light_color = Color(0.91, 0.957, 1.0, 1.0) if cleared else Color(0.714, 0.816, 0.91, 1.0)
 		env.ambient_light_energy = 0.92 if cleared else 0.78
 
-func show_sea_dragon_nest(show: bool) -> void:
+func show_sea_dragon_nest(is_visible_dome: bool) -> void:
 	if sea_dragon_dome != null:
-		sea_dragon_dome.visible = show
+		sea_dragon_dome.visible = is_visible_dome
