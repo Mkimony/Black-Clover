@@ -93,18 +93,24 @@ func available_spells(kit_id: String, hp: float, phase: int) -> Array:
 	if not kits.has(kit_id):
 		return []
 	var kit: Dictionary = kits[kit_id]
+	var all_spells: Array = kit.get("spells", [])
 	var out: Array = []
-	for s in kit["spells"]:
-		var ok_hp := (not s.has("hp_below")) or hp <= float(s["hp_below"])
-		var ok_phase := (not s.has("phase")) or int(s["phase"]) == phase
+	for entry in all_spells:
+		var s: Dictionary = entry
+		var ok_hp: bool = true
+		if s.has("hp_below"):
+			ok_hp = hp <= float(s["hp_below"])
+		var ok_phase: bool = true
+		if s.has("phase"):
+			ok_phase = int(s["phase"]) == phase
 		if ok_hp and ok_phase:
 			out.append(s)
 	if out.is_empty():
-		out = kit["spells"]
+		return all_spells
 	return out
 
 func pick_spell(kit_id: String, hp: float, phase: int) -> Dictionary:
-	var list := available_spells(kit_id, hp, phase)
+	var list: Array = available_spells(kit_id, hp, phase)
 	if list.is_empty():
 		return {}
-	return list[randi() % list.size()]
+	return list[randi() % list.size()] as Dictionary

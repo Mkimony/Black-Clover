@@ -32,35 +32,33 @@ func _ready() -> void:
 	_refresh()
 
 func _build_ui() -> void:
-	# Top-left: Asta vitals
-	var left_box := VBoxContainer.new()
-	left_box.position = Vector2(20, 16)
-	left_box.custom_minimum_size = Vector2(240, 0)
+	var left_box: VBoxContainer = VBoxContainer.new()
+	left_box.position = Vector2(20.0, 16.0)
+	left_box.custom_minimum_size = Vector2(240.0, 0.0)
 	add_child(left_box)
 
-	var a_title := Label.new()
-	a_title.text = "ASTA · ANTI-MAGIC"
+	var a_title: Label = Label.new()
+	a_title.text = "ASTA - ANTI-MAGIC"
 	left_box.add_child(a_title)
 
 	asta_bar = ProgressBar.new()
 	asta_bar.max_value = 100.0
-	asta_bar.custom_minimum_size = Vector2(240, 18)
+	asta_bar.custom_minimum_size = Vector2(240.0, 18.0)
 	left_box.add_child(asta_bar)
 
 	surge_bar = ProgressBar.new()
 	surge_bar.max_value = 100.0
-	surge_bar.custom_minimum_size = Vector2(200, 10)
+	surge_bar.custom_minimum_size = Vector2(200.0, 10.0)
 	left_box.add_child(surge_bar)
 
 	shout_left = PanelContainer.new()
-	shout_left.position = Vector2(20, 88)
+	shout_left.position = Vector2(20.0, 88.0)
 	shout_left.visible = false
 	shout_left_label = Label.new()
 	shout_left.add_child(shout_left_label)
 	add_child(shout_left)
 
-	# Top-right: Boss vitals
-	var right_box := VBoxContainer.new()
+	var right_box: VBoxContainer = VBoxContainer.new()
 	right_box.anchor_left = 1.0
 	right_box.anchor_right = 1.0
 	right_box.offset_left = -260.0
@@ -74,7 +72,7 @@ func _build_ui() -> void:
 
 	boss_bar = ProgressBar.new()
 	boss_bar.max_value = 100.0
-	boss_bar.custom_minimum_size = Vector2(240, 18)
+	boss_bar.custom_minimum_size = Vector2(240.0, 18.0)
 	right_box.add_child(boss_bar)
 
 	shout_right = PanelContainer.new()
@@ -88,7 +86,6 @@ func _build_ui() -> void:
 	shout_right.add_child(shout_right_label)
 	add_child(shout_right)
 
-	# Subtle parry/status banner
 	banner_label = Label.new()
 	banner_label.anchor_left = 0.5
 	banner_label.anchor_right = 0.5
@@ -99,8 +96,7 @@ func _build_ui() -> void:
 	banner_label.visible = false
 	add_child(banner_label)
 
-	# Bottom-center: Dialogue box + quick arena/boss switcher + 3D Asset Showcase
-	var bottom := VBoxContainer.new()
+	var bottom: VBoxContainer = VBoxContainer.new()
 	bottom.anchor_left = 0.5
 	bottom.anchor_right = 0.5
 	bottom.anchor_top = 1.0
@@ -118,30 +114,40 @@ func _build_ui() -> void:
 	dialogue_panel.add_child(dialogue_label)
 	bottom.add_child(dialogue_panel)
 
-	var buttons := HBoxContainer.new()
+	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	bottom.add_child(buttons)
 
-	var presets := [
-		["Heath · Saussy", "heath", "saussy_village"],
-		["Magna · Colosseum", "magna", "colosseum"],
-		["Sekke · Colosseum", "sekke", "colosseum"],
-		["Yami · Bulls", "yami", "bulls_exterior"],
-		["Lotus · Dungeon", "lotus", "dungeon"],
-		["Mars · Dungeon", "mars", "dungeon"],
+	var presets: Array = [
+		["Heath / Saussy", "heath", "saussy_village"],
+		["Magna / Colosseum", "magna", "colosseum"],
+		["Sekke / Colosseum", "sekke", "colosseum"],
+		["Yami / Bulls", "yami", "bulls_exterior"],
+		["Lotus / Dungeon", "lotus", "dungeon"],
+		["Mars / Dungeon", "mars", "dungeon"],
 		["Hage Tour", "sekke", "hage_village"],
 		["Capital Tour", "magna", "royal_capital"],
 	]
-	for p in presets:
-		var btn := Button.new()
-		btn.text = p[0]
-		btn.pressed.connect(func(): switch_requested.emit(p[1], p[2]))
+	for entry in presets:
+		var p: Array = entry as Array
+		var label_text: String = str(p[0])
+		var boss_key: String = str(p[1])
+		var arena_key: String = str(p[2])
+		var btn: Button = Button.new()
+		btn.text = label_text
+		btn.pressed.connect(_on_preset_pressed.bind(boss_key, arena_key))
 		buttons.add_child(btn)
 
-	var gallery_btn := Button.new()
+	var gallery_btn: Button = Button.new()
 	gallery_btn.text = "All 44 Models"
-	gallery_btn.pressed.connect(func(): gallery_requested.emit())
+	gallery_btn.pressed.connect(_on_gallery_pressed)
 	buttons.add_child(gallery_btn)
+
+func _on_preset_pressed(boss_id: String, arena_id: String) -> void:
+	switch_requested.emit(boss_id, arena_id)
+
+func _on_gallery_pressed() -> void:
+	gallery_requested.emit()
 
 func _process(delta: float) -> void:
 	if shout_left_timer > 0.0:
@@ -165,10 +171,10 @@ func _refresh() -> void:
 	asta_bar.value = GameState.asta_hp
 	surge_bar.value = GameState.anti_magic
 	boss_bar.value = GameState.boss_hp
-	boss_label.text = "%s · %s" % [GameState.boss_name, GameState.boss_title]
+	boss_label.text = "%s - %s" % [GameState.boss_name, GameState.boss_title]
 
 func _on_spell_shout(caster: String, attribute: String, spell_name: String, _color: Color, is_player: bool) -> void:
-	var txt := "%s · %s\n%s" % [caster.to_upper(), attribute, spell_name]
+	var txt: String = "%s - %s\n%s" % [caster.to_upper(), attribute, spell_name]
 	if is_player:
 		shout_left_label.text = txt
 		shout_left.visible = true

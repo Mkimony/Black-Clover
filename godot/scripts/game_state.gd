@@ -5,10 +5,10 @@ extends Node
 signal hud_updated
 signal spell_shouted(caster: String, attribute: String, spell_name: String, color: Color, is_player: bool)
 signal banner_shown(text: String)
+@warning_ignore("unused_signal")
 signal dialogue_requested(speaker: String, text: String)
-signal scene_switched(scene_id: String)
 
-const SAVE_PATH := "user://save.json"
+const SAVE_PATH: String = "user://save.json"
 
 var current_scene_id: String = "saussy_village"
 var saussy_mist_cleared: bool = false
@@ -25,7 +25,7 @@ var demon_dweller_unlocked: bool = true
 
 var boss_id: String = "heath"
 var boss_name: String = "HEATH GRICE"
-var boss_title: String = "Ice Magic · Mist"
+var boss_title: String = "Ice Magic - Mist"
 var boss_hp: float = 100.0
 var boss_phase: int = 1
 
@@ -67,13 +67,13 @@ func emit_shout(caster: String, attribute: String, spell_name: String, hex_color
 	spell_shouted.emit(caster, attribute, spell_name, Color.from_string(hex_color, Color.WHITE), is_player)
 
 func save_game() -> void:
-	var data := {
+	var data: Dictionary = {
 		"equipped_sword": equipped_sword,
 		"demon_dweller_unlocked": demon_dweller_unlocked,
 		"saussy_mist_cleared": saussy_mist_cleared,
 		"story_flags": story_flags,
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file:
 		file.store_string(JSON.stringify(data))
 		file.close()
@@ -81,7 +81,7 @@ func save_game() -> void:
 func load_game() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
 		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if not file:
 		return
 	var parsed = JSON.parse_string(file.get_as_text())
