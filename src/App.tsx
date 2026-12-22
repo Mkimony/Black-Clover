@@ -21,6 +21,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { createAstaGame } from './game/engine';
+import { ProgressButton, ProgressPanel, ProgressToasts } from './ProgressPanel';
 import { GameController, HudSnapshot, RoamPlace } from './game/types';
 
 const INITIAL_HUD: HudSnapshot = {
@@ -113,7 +114,7 @@ function CloverCrest({ className = 'w-5 h-5' }: { className?: string }) {
     <svg viewBox="0 0 64 64" fill="none" className={className} aria-hidden="true">
       {/* Barbed outer sigil ring */}
       <circle cx="32" cy="32" r="29" stroke="#8f1325" strokeOpacity="0.65" strokeWidth="1.2" />
-      <circle cx="32" cy="32" r="25" stroke="#c9a252" strokeOpacity="0.32" strokeWidth="0.9" strokeDasharray="3 3" />
+      <circle cx="32" cy="32" r="25" stroke="#ffcf3f" strokeOpacity="0.32" strokeWidth="0.9" strokeDasharray="3 3" />
       {/* Five sharp gothic demon-clover leaves */}
       <g transform="translate(32 32)">
         {angles.map((deg) => (
@@ -128,7 +129,7 @@ function CloverCrest({ className = 'w-5 h-5' }: { className?: string }) {
             <path d="M0,-4 L0,-15.5" stroke="currentColor" strokeOpacity="0.55" strokeWidth="1" />
           </g>
         ))}
-        <polygon points="0,-3.8 3.2,0 0,3.8 -3.2,0" fill="#070408" stroke="#c9a252" strokeWidth="0.9" />
+        <polygon points="0,-3.8 3.2,0 0,3.8 -3.2,0" fill="#070408" stroke="#ffcf3f" strokeWidth="0.9" />
       </g>
     </svg>
   );
@@ -141,9 +142,9 @@ function DemonBladeIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
       <path d="M18.5 3.5L19.8 4.8L10.6 15.8L7.2 12.4L18.5 3.5Z" fill="#231c21" stroke="currentColor" strokeWidth="1.25" strokeLinejoin="miter" />
-      <path d="M5.5 11.2L12.8 18.5" stroke="#c9a252" strokeWidth="1.8" strokeLinecap="square" />
+      <path d="M5.5 11.2L12.8 18.5" stroke="#ffcf3f" strokeWidth="1.8" strokeLinecap="square" />
       <path d="M8.8 15.2L5.2 18.8" stroke="currentColor" strokeWidth="2.1" strokeLinecap="square" />
-      <rect x="3.5" y="18.2" width="2.5" height="2.5" transform="rotate(45 4.75 19.45)" fill="#c9a252" />
+      <rect x="3.5" y="18.2" width="2.5" height="2.5" transform="rotate(45 4.75 19.45)" fill="#ffcf3f" />
     </svg>
   );
 }
@@ -154,12 +155,12 @@ function DemonBladeIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
 function DevilRuneRule({ className = 'my-2.5 max-w-md' }: { className?: string }) {
   return (
     <div className={`flex items-center gap-2 ${className}`} aria-hidden="true">
-      <span className="h-px w-8 bg-gradient-to-r from-[#8f1325] to-[#c9a252]/70" />
-      <svg viewBox="0 0 18 18" className="w-3 h-3 text-[#c9a252] shrink-0" fill="none">
+      <span className="h-px w-8 bg-gradient-to-r from-[#8f1325] to-[#ffcf3f]/70" />
+      <svg viewBox="0 0 18 18" className="w-3 h-3 text-[#ffcf3f] shrink-0" fill="none">
         <polygon points="9,1 17,9 9,17 1,9" fill="#12090d" stroke="currentColor" strokeWidth="1.2" />
         <polygon points="9,4.5 13.5,9 9,13.5 4.5,9" fill="#8f1325" />
       </svg>
-      <span className="h-px flex-1 bg-gradient-to-r from-[#8f1325]/85 via-[#c9a252]/35 to-transparent" />
+      <span className="h-px flex-1 bg-gradient-to-r from-[#8f1325]/85 via-[#ffcf3f]/35 to-transparent" />
     </div>
   );
 }
@@ -167,25 +168,20 @@ function DevilRuneRule({ className = 'my-2.5 max-w-md' }: { className?: string }
 /**
  * Riveted forged-iron & antique-bronze corner clasps matching Asta's Five-Leaf Grimoire.
  */
-function CornerTicks({ size = 'w-2.5 h-2.5', color = 'border-[#c9a252]/70' }: { size?: string; color?: string }) {
-  const rivetCls = 'w-[3px] h-[3px] rounded-full bg-[#c9a252]/80 absolute';
-  return (
-    <>
-      <span aria-hidden="true" className={`pointer-events-none absolute -top-px -left-px ${size} border-t-2 border-l-2 ${color}`}>
-        <span className={`${rivetCls} top-[2px] left-[2px]`} />
-      </span>
-      <span aria-hidden="true" className={`pointer-events-none absolute -top-px -right-px ${size} border-t-2 border-r-2 ${color}`}>
-        <span className={`${rivetCls} top-[2px] right-[2px]`} />
-      </span>
-      <span aria-hidden="true" className={`pointer-events-none absolute -bottom-px -left-px ${size} border-b-2 border-l-2 ${color}`}>
-        <span className={`${rivetCls} bottom-[2px] left-[2px]`} />
-      </span>
-      <span aria-hidden="true" className={`pointer-events-none absolute -bottom-px -right-px ${size} border-b-2 border-r-2 ${color}`}>
-        <span className={`${rivetCls} bottom-[2px] right-[2px]`} />
-      </span>
-    </>
-  );
+function CornerTicks(_props: { size?: string; color?: string }) {
+  return null;
 }
+
+function starPoints(spikes: number, outer: number, inner: number): string {
+  const pts: string[] = [];
+  for (let i = 0; i < spikes * 2; i++) {
+    const r = i % 2 === 0 ? outer : inner;
+    const a = (Math.PI * i) / spikes;
+    pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r).toFixed(1)}`);
+  }
+  return pts.join(' ');
+}
+const BURST_POINTS = starPoints(18, 96, 58);
 
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
@@ -222,6 +218,29 @@ export default function App() {
       gameRef.current = null;
     };
   }, []);
+
+  const [showProgress, setShowProgress] = useState(false);
+  const pausedBeforeProgress = useRef(false);
+  const openProgress = () => {
+    pausedBeforeProgress.current = hud.paused;
+    if (!hud.paused) gameRef.current?.setPaused(true);
+    setShowProgress(true);
+  };
+  const closeProgress = () => {
+    setShowProgress(false);
+    if (!pausedBeforeProgress.current) gameRef.current?.setPaused(false);
+  };
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === 'j' && hud.started && !hud.cine && !hud.locked && !showProgress && !hud.ending) {
+        openProgress();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hud.started, hud.cine, hud.locked, hud.paused, hud.ending, showProgress]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -326,6 +345,8 @@ export default function App() {
         }`}
       />
 
+      {hud.started && <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 anime-vignette" />}
+
       {/* ===== TOP HUD BAR ===== */}
       {hud.started && (
         <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between gap-4 px-4 pt-3 sm:px-6 sm:pt-4">
@@ -336,21 +357,20 @@ export default function App() {
             }`}
           >
             <div className="relative folio-panel rounded-sm px-3.5 py-2.5">
-              <CornerTicks size="w-2 h-2" color="border-[#e4ba59]/60" />
-              <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <CloverCrest className="w-3.5 h-3.5 text-[#e62e49] shrink-0" />
-                  <span className="font-display text-xs sm:text-sm font-bold tracking-wider text-[#f5efe0] whitespace-nowrap">
-                    Asta
-                  </span>
-                </div>
-                <span className="font-mono-num text-[11px] sm:text-xs text-[#e4ba59] whitespace-nowrap">
-                  {hud.astaHp} / 100
+              <CornerTicks size="w-2 h-2" color="border-[#ffcf3f]/60" />
+              <div className="flex items-end justify-between gap-2 mb-2 -mt-4">
+                <span className="name-tag text-xs sm:text-sm">
+                  <CloverCrest className="w-3.5 h-3.5 shrink-0" />
+                  Asta
+                </span>
+                <span className="font-mono-num text-2xl sm:text-3xl leading-none text-[#ffcf3f] whitespace-nowrap">
+                  {hud.astaHp}
+                  <span className="text-xs text-white/60"> / 100</span>
                 </span>
               </div>
-              <div className="h-[7px] w-full bg-[#17121e] overflow-hidden">
+              <div className="h-[12px] w-full overflow-hidden anime-bar">
                 <div
-                  className="h-full bg-gradient-to-r from-[#8f1225] via-[#e62e49] to-[#e4ba59] transition-[width] duration-150"
+                  className="h-full bg-gradient-to-r from-[#e5173f] via-[#ff5a3c] to-[#ffcf3f] transition-[width] duration-150"
                   style={{ width: `${hud.astaHp}%` }}
                 />
               </div>
@@ -363,7 +383,7 @@ export default function App() {
                     </span>
                     <span className="font-mono-num text-[#cfc3ae]">{hud.sprintStamina}%</span>
                   </div>
-                  <div className="h-[3px] w-full bg-[#17121e] overflow-hidden">
+                  <div className="h-[3px] w-full overflow-hidden anime-bar">
                     <div
                       className={`h-full transition-[width] duration-75 ${
                         hud.isSprinting ? 'bg-[#3de2ff]' : 'bg-[#67c78e]/85'
@@ -382,7 +402,7 @@ export default function App() {
                       className={`font-semibold whitespace-nowrap ${
                         hud.demonDwellerUnlocked && hud.equippedSword === 'dweller'
                           ? 'text-[#66e8ff]'
-                          : 'text-[#e4ba59]'
+                          : 'text-[#ffcf3f]'
                       }`}
                     >
                       {hud.demonDwellerUnlocked && hud.equippedSword === 'dweller'
@@ -399,9 +419,9 @@ export default function App() {
                             ? `Combo ${hud.comboCount + 1} / 3`
                             : 'Anti-Magic Guard'}
                       </span>
-                      <span className="font-mono-num text-[#e4ba59]">{hud.guardStamina}%</span>
+                      <span className="font-mono-num text-[#ffcf3f]">{hud.guardStamina}%</span>
                     </div>
-                    <div className="h-[5px] w-full bg-[#17121e] overflow-hidden">
+                    <div className="h-[5px] w-full overflow-hidden anime-bar">
                       <div
                         className={`h-full transition-[width] duration-100 ${
                           hud.isBlocking ? 'bg-[#ff425f]' : 'bg-[#c81e36]'
@@ -417,7 +437,7 @@ export default function App() {
                           hud.surgeActive
                             ? 'text-[#ff4c6d]'
                             : hud.antiMagic >= 100
-                              ? 'text-[#e4ba59]'
+                              ? 'text-[#ffcf3f]'
                               : 'text-[#cfc3ae]'
                         }`}
                       >
@@ -429,21 +449,21 @@ export default function App() {
                               ? `Anti-Magic · ×${hud.hitStreak}`
                               : 'Anti-Magic'}
                       </span>
-                      <span className="font-mono-num text-[#e4ba59]">
+                      <span className="font-mono-num text-[#ffcf3f]">
                         {hud.surgeActive ? 'MAX' : `${hud.antiMagic}%`}
                       </span>
                     </div>
-                    <div className="h-[5px] w-full bg-[#17121e] overflow-hidden">
+                    <div className="h-[5px] w-full overflow-hidden anime-bar">
                       <div
                         className={`h-full transition-[width] duration-100 ${
                           hud.surgeActive
-                            ? 'bg-gradient-to-r from-[#ff1e42] via-[#ff6b7d] to-[#e4ba59]'
+                            ? 'bg-gradient-to-r from-[#ff1e42] via-[#ff6b7d] to-[#ffcf3f]'
                             : hud.antiMagic >= 100
-                              ? 'bg-gradient-to-r from-[#e62e49] to-[#e4ba59]'
+                              ? 'bg-gradient-to-r from-[#e62e49] to-[#ffcf3f]'
                             : hud.antiMagic >= (hud.demonDwellerUnlocked && hud.equippedSword === 'dweller' ? 20 : 25)
                               ? hud.demonDwellerUnlocked && hud.equippedSword === 'dweller'
                                 ? 'bg-[#3de2ff]'
-                                : 'bg-[#e4ba59]'
+                                : 'bg-[#ffcf3f]'
                               : 'bg-[#6e5a3b]'
                         }`}
                         style={{ width: `${hud.surgeActive ? 100 : hud.antiMagic}%` }}
@@ -458,7 +478,7 @@ export default function App() {
           {/* Center: Clean Single-Line Scene Strip + Objective */}
           <div className="flex flex-col items-center gap-1.5 shrink-0">
             <div className="pointer-events-auto relative folio-panel rounded-sm flex items-center gap-2 sm:gap-2.5 px-3 sm:px-3.5 py-1.5 shrink-0">
-              <span className="font-display text-[11px] sm:text-xs font-semibold tracking-wider text-[#e4ba59] whitespace-nowrap hidden md:inline">
+              <span className="font-display text-[11px] sm:text-xs font-semibold tracking-wider text-[#ffcf3f] whitespace-nowrap hidden md:inline">
                 Ch. {hud.chapter}
               </span>
               <span className="text-white/20 hidden md:inline" aria-hidden="true">
@@ -473,7 +493,7 @@ export default function App() {
                   type="button"
                   onClick={() => gameRef.current?.toggleCameraMode()}
                   className={`p-1.5 rounded-xs hover:bg-white/10 transition-colors cursor-pointer ${
-                    hud.camWide ? 'text-[#e4ba59]' : 'text-[#cfc3ae]'
+                    hud.camWide ? 'text-[#ffcf3f]' : 'text-[#cfc3ae]'
                   }`}
                   title={hud.camWide ? 'Camera: Wide Tactical (C)' : 'Camera: Standard (C)'}
                   aria-label="Toggle camera distance"
@@ -483,12 +503,13 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => gameRef.current?.toggleMute()}
-                  className="p-1.5 rounded-xs hover:bg-white/10 text-[#e4ba59] transition-colors cursor-pointer"
+                  className="p-1.5 rounded-xs hover:bg-white/10 text-[#ffcf3f] transition-colors cursor-pointer"
                   title={hud.muted ? 'Unmute audio (M)' : 'Mute audio (M)'}
                   aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
                 >
                   {hud.muted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
                 </button>
+                {!hud.cine && <ProgressButton onClick={openProgress} />}
                 <button
                   type="button"
                   onClick={() => setShowHelp((v) => !v)}
@@ -534,18 +555,18 @@ export default function App() {
           <div className="w-[30%] max-w-[244px] flex justify-end">
             {hud.enemyVisible ? (
               <div className="relative folio-panel rounded-sm px-3.5 py-2.5 w-full text-right">
-                <CornerTicks size="w-2 h-2" color="border-[#e4ba59]/60" />
+                <CornerTicks size="w-2 h-2" color="border-[#ffcf3f]/60" />
                 <div className="flex items-baseline justify-between gap-2 mb-1.5">
-                  <span className="text-[11px] text-[#e4ba59] whitespace-nowrap truncate">
+                  <span className="text-[11px] text-[#ffcf3f] whitespace-nowrap truncate">
                     {hud.enemyTitle}
                   </span>
                   <span className="font-display text-xs sm:text-sm font-bold tracking-wider text-[#f5efe0] whitespace-nowrap truncate">
                     {hud.enemyName}
                   </span>
                 </div>
-                <div className="h-[7px] w-full bg-[#17121e] overflow-hidden">
+                <div className="h-[12px] w-full overflow-hidden anime-bar">
                   <div
-                    className="h-full ml-auto bg-gradient-to-l from-[#541432] via-[#b81f48] to-[#e4ba59] transition-[width] duration-150"
+                    className="h-full ml-auto bg-gradient-to-l from-[#541432] via-[#b81f48] to-[#ffcf3f] transition-[width] duration-150"
                     style={{ width: `${hud.enemyHp}%` }}
                   />
                 </div>
@@ -573,11 +594,11 @@ export default function App() {
         <div className="folio-enter absolute top-16 left-1/2 -translate-x-1/2 z-50 w-[min(470px,92vw)] folio-panel-strong rounded-sm p-6">
           <CornerTicks size="w-3 h-3" />
           <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
-            <h2 className="font-display text-lg font-bold tracking-wide text-[#e4ba59]">Controls</h2>
+            <h2 className="font-display text-lg font-bold tracking-wide text-[#ffcf3f]">Controls</h2>
             <button
               type="button"
               onClick={() => setShowHelp(false)}
-              className="text-xs px-3 py-1 rounded-xs border border-white/15 hover:border-[#e4ba59]/50 text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
+              className="text-xs px-3 py-1 rounded-xs border border-white/15 hover:border-[#ffcf3f]/50 text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
             >
               Close
             </button>
@@ -612,14 +633,14 @@ export default function App() {
       )}
 
       {/* ===== PAUSE & SETTINGS FOLIO ===== */}
-      {hud.paused && hud.started && !hud.ending && (
+      {hud.paused && hud.started && !hud.ending && !showProgress && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#050408]/84 px-4">
           <div className="folio-enter relative w-[min(472px,92vw)] folio-panel-strong rounded-sm p-7">
             <CornerTicks size="w-3.5 h-3.5" />
             <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
               <div className="flex items-center gap-2.5">
                 <CloverCrest className="w-5 h-5 text-[#e62e49]" />
-                <h2 className="font-display text-2xl font-bold tracking-wide text-[#e4ba59]">Paused</h2>
+                <h2 className="font-display text-2xl font-bold tracking-wide text-[#ffcf3f]">Paused</h2>
               </div>
               <span className="text-xs text-[#b8aa98]">Chapter {hud.chapter} of 4</span>
             </div>
@@ -628,7 +649,7 @@ export default function App() {
               <div>
                 <div className="flex items-center justify-between text-sm mb-2">
                   <span className="text-[#e4dccb]">Master Volume</span>
-                  <span className="font-mono-num text-xs text-[#e4ba59]">
+                  <span className="font-mono-num text-xs text-[#ffcf3f]">
                     {hud.muted ? 'Muted' : `${hud.volume}%`}
                   </span>
                 </div>
@@ -636,7 +657,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => gameRef.current?.toggleMute()}
-                    className="p-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-white/10 text-[#e4ba59] transition-colors cursor-pointer shrink-0"
+                    className="p-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-white/10 text-[#ffcf3f] transition-colors cursor-pointer shrink-0"
                     aria-label={hud.muted ? 'Unmute audio' : 'Mute audio'}
                   >
                     {hud.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -658,7 +679,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => gameRef.current?.toggleCameraMode()}
-                  className="px-3.5 py-1.5 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#e4ba59]/28 text-xs font-semibold text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#ffcf3f]/28 text-xs font-semibold text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {hud.camWide ? 'Wide Tactical' : 'Standard'}
                 </button>
@@ -669,7 +690,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => gameRef.current?.toggleReducedShake()}
-                  className="px-3.5 py-1.5 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#e4ba59]/28 text-xs font-semibold text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#ffcf3f]/28 text-xs font-semibold text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   {hud.reducedShake ? 'Reduced' : 'Normal'}
                 </button>
@@ -684,7 +705,7 @@ export default function App() {
                     className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xs border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                       hud.equippedSword === 'dweller'
                         ? 'bg-[#0d222c] hover:bg-[#133240] border-[#3de2ff]/60 text-[#72e9ff]'
-                        : 'bg-[#221518] hover:bg-[#331e24] border-[#e4ba59]/45 text-[#e4ba59]'
+                        : 'bg-[#221518] hover:bg-[#331e24] border-[#ffcf3f]/45 text-[#ffcf3f]'
                     }`}
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
@@ -705,7 +726,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => gameRef.current?.saveGame()}
-                className="w-full flex items-center justify-center gap-2 py-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#e4ba59]/40 text-[#e4ba59] font-semibold text-sm transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#ffcf3f]/40 text-[#ffcf3f] font-semibold text-sm transition-colors cursor-pointer"
               >
                 <Save className="w-4 h-4" />
                 <span>{hud.saveNotice ?? 'Save Progress'}</span>
@@ -714,7 +735,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => gameRef.current?.skipScene()}
-                  className="w-full py-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#e4ba59]/30 text-[#e4ba59] font-semibold text-sm transition-colors cursor-pointer"
+                  className="w-full py-2 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#ffcf3f]/30 text-[#ffcf3f] font-semibold text-sm transition-colors cursor-pointer"
                 >
                   Skip Current Scene
                 </button>
@@ -737,7 +758,7 @@ export default function App() {
                       onClick={() => startChapter(ch.num)}
                       className={`py-2 rounded-xs border text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                         hud.chapter === ch.num
-                          ? 'bg-[#c81e36]/30 border-[#e4ba59]/65 text-[#e4ba59]'
+                          ? 'bg-[#c81e36]/30 border-[#ffcf3f]/65 text-[#ffcf3f]'
                           : 'bg-[#14101c] hover:bg-[#211724] border-white/12 text-[#cfc3ae]'
                       }`}
                     >
@@ -755,7 +776,7 @@ export default function App() {
                       key={pl.id}
                       type="button"
                       onClick={() => gameRef.current?.startRoam(pl.id)}
-                      className="py-1.5 px-2 rounded-xs border border-white/12 bg-[#14101c] hover:bg-[#211724] hover:border-[#e4ba59]/45 text-[11px] text-[#cfc3ae] hover:text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap truncate"
+                      className="py-1.5 px-2 rounded-xs border border-white/12 bg-[#14101c] hover:bg-[#211724] hover:border-[#ffcf3f]/45 text-[11px] text-[#cfc3ae] hover:text-[#f5efe0] transition-colors cursor-pointer whitespace-nowrap truncate"
                     >
                       {pl.label}
                     </button>
@@ -780,7 +801,7 @@ export default function App() {
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-[#050408]/92 px-4">
           <div className="relative max-w-sm folio-panel-strong rounded-sm p-6 text-center">
             <CornerTicks />
-            <h2 className="font-display text-xl font-bold text-[#e4ba59] mb-2">Restoring 3D View</h2>
+            <h2 className="font-display text-xl font-bold text-[#ffcf3f] mb-2">Restoring 3D View</h2>
             <p className="text-sm text-[#d5ccb8]">
               Graphics context paused by the browser. Waiting for automatic recovery, or reload if needed.
             </p>
@@ -788,44 +809,66 @@ export default function App() {
         </div>
       )}
 
+      {hud.started && !hud.cine && <ProgressToasts />}
+      {showProgress && <ProgressPanel onClose={closeProgress} />}
+
       {/* ===== SPELL SHOUT / PARRY / SAVE / CHAIN BREAK CALLOUT ===== */}
       {(hud.spellShout || hud.parryBanner || hud.saveNotice || hud.isBound) && !hud.cine && (
         <div className="pointer-events-none absolute inset-x-0 top-[70px] sm:top-[68px] z-30 flex flex-col items-center gap-1.5 px-4">
           {hud.saveNotice && !hud.paused && (
-            <div className="folio-enter folio-panel rounded-xs px-4 py-1 border-[#c9a252]/45 flex items-center gap-1.5">
-              <Save className="w-3.5 h-3.5 text-[#c9a252]" />
+            <div className="folio-enter folio-panel rounded-xs px-4 py-1 border-[#ffcf3f]/45 flex items-center gap-1.5">
+              <Save className="w-3.5 h-3.5 text-[#ffcf3f]" />
               <span className="text-xs font-semibold tracking-wider text-[#efe6d4]">{hud.saveNotice}</span>
             </div>
           )}
           {hud.spellShout && !hud.paused && (
             <div
               key={hud.spellShout.id}
-              className="folio-enter relative folio-panel-strong rounded-xs pl-4 pr-5 py-1.5 flex items-center gap-3 max-w-[min(520px,92vw)]"
-              style={{
-                borderColor: `${hud.spellShout.color}88`,
-                borderLeftWidth: '3px',
-                borderLeftColor: hud.spellShout.color,
-              }}
+              className={`spell-shout fixed top-[82px] sm:top-[84px] z-30 max-w-[248px] sm:max-w-[292px] ${
+                hud.spellShout.isPlayer ? 'left-3 sm:left-5' : 'right-3 sm:right-5'
+              }`}
             >
-              <span className="shrink-0" style={{ color: hud.spellShout.color }}>
-                <CloverCrest className="w-5 h-5" />
-              </span>
-              <div className="min-w-0 leading-tight">
-                <div
-                  className="text-[10px] uppercase tracking-[0.14em] font-semibold truncate"
-                  style={{ color: hud.spellShout.color }}
+              <div
+                className={`relative flex items-center gap-2.5 px-3 py-1.5 bg-[#0b0c16]/90 border shadow-[0_8px_20px_rgba(0,0,0,0.65)] -skew-x-10 ${
+                  hud.spellShout.isPlayer ? 'border-l-[4px]' : 'border-r-[4px] flex-row-reverse text-right'
+                }`}
+                style={{
+                  borderColor: 'rgba(255,255,255,0.16)',
+                  borderLeftColor: hud.spellShout.isPlayer ? hud.spellShout.color : undefined,
+                  borderRightColor: !hud.spellShout.isPlayer ? hud.spellShout.color : undefined,
+                }}
+              >
+                <svg
+                  aria-hidden="true"
+                  viewBox="-100 -100 200 200"
+                  className="spell-burst w-7 h-7 sm:w-8 sm:h-8 shrink-0"
                 >
-                  {hud.spellShout.caster} · {hud.spellShout.attribute}
-                </div>
-                <div className="font-display text-xs sm:text-sm font-bold tracking-wide text-[#efe6d4] truncate">
-                  {hud.spellShout.spellName}
+                  <polygon
+                    points={BURST_POINTS}
+                    fill={hud.spellShout.color}
+                    fillOpacity="0.95"
+                    stroke="#0b0c16"
+                    strokeWidth="12"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <div className="min-w-0 skew-x-10">
+                  <div
+                    className="text-[10px] font-semibold tracking-wider uppercase truncate"
+                    style={{ color: hud.spellShout.color }}
+                  >
+                    {hud.spellShout.caster} · {hud.spellShout.attribute}
+                  </div>
+                  <div className="font-display text-xs sm:text-sm leading-tight text-[#fff7e6] truncate">
+                    {hud.spellShout.spellName}
+                  </div>
                 </div>
               </div>
             </div>
           )}
           {hud.parryBanner && (
-            <div className="folio-enter folio-panel-strong rounded-xs px-5 py-1.5 border-[#c9a252]/55">
-              <span className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] text-[#c9a252]">
+            <div className="folio-enter folio-panel-strong rounded-xs px-5 py-1.5 border-[#ffcf3f]/55">
+              <span className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] text-[#ffcf3f]">
                 {hud.parryBanner}
               </span>
             </div>
@@ -839,7 +882,7 @@ export default function App() {
               </div>
               <div className="mt-2 h-1.5 w-52 mx-auto bg-black/60 overflow-hidden">
                 <div
-                  className="h-full bg-[#e4ba59] transition-[width] duration-75"
+                  className="h-full bg-[#ffcf3f] transition-[width] duration-75"
                   style={{ width: `${Math.round(hud.bindProgress * 100)}%` }}
                 />
               </div>
@@ -852,10 +895,10 @@ export default function App() {
       {hud.caption && (
         <div className="pointer-events-none absolute inset-x-0 top-[25%] z-30 px-6 flex flex-col items-center text-center folio-enter">
           <div className="w-40 h-px bg-gradient-to-r from-transparent via-[#c81e36] to-transparent mb-4" />
-          <p className="font-display text-3xl sm:text-5xl font-bold tracking-[0.06em] text-[#f7f0de] drop-shadow-[0_8px_28px_rgba(0,0,0,0.96)] text-balance max-w-3xl">
+          <p className="font-display text-3xl sm:text-5xl tracking-[0.04em] text-[#fff7e6] text-balance max-w-3xl -skew-x-6" style={{ WebkitTextStroke: '2px #0b0c16', paintOrder: 'stroke fill', textShadow: '4px 4px 0 #e5173f, 7px 7px 0 #0b0c16' }}>
             {hud.caption}
           </p>
-          <div className="w-40 h-px bg-gradient-to-r from-transparent via-[#e4ba59] to-transparent mt-4" />
+          <div className="w-40 h-px bg-gradient-to-r from-transparent via-[#ffcf3f] to-transparent mt-4" />
         </div>
       )}
 
@@ -874,12 +917,12 @@ export default function App() {
           <button
             type="button"
             onClick={() => gameRef.current?.talkToNearby()}
-            className="pointer-events-auto relative folio-panel-strong hover:bg-[#191220] rounded-xs flex items-center gap-2.5 px-4 py-2 text-xs text-[#f7f0de] transition-colors cursor-pointer"
+            className="pointer-events-auto relative folio-panel-strong rounded-xs flex items-center gap-2.5 px-4 py-2 text-xs text-[#f7f0de] transition-colors cursor-pointer"
           >
             <span className="font-mono-num px-1.5 py-0.5 rounded-xs bg-[#c81e36] text-white text-[11px] font-bold leading-none">
               E
             </span>
-            <span className="font-display font-bold tracking-wide text-[#e4ba59]">
+            <span className="font-display font-bold tracking-wide text-[#ffcf3f]">
               {hud.talkTarget.name}
             </span>
             <span className="text-white/25" aria-hidden="true">
@@ -892,50 +935,41 @@ export default function App() {
         </div>
       )}
 
-      {/* ===== GRIMOIRE DIALOGUE FOLIO ===== */}
+      {/* ===== DIALOGUE (visual-novel plate with name tag) ===== */}
       {hud.dialogue && (
         <div
           onClick={() => gameRef.current?.advanceDialogue()}
-          className={`folio-enter folio-panel-strong rounded-sm absolute left-1/2 -translate-x-1/2 z-30 w-[min(780px,92vw)] cursor-pointer px-6 py-4 transition-all duration-200 ${
+          className={`folio-enter folio-panel-strong rounded-sm absolute left-1/2 -translate-x-1/2 z-30 w-[min(780px,92vw)] cursor-pointer px-7 pt-6 pb-3 transition-all duration-200 ${
             hud.cine ? 'bottom-[calc(7.5vh+16px)]' : 'bottom-24'
           }`}
         >
-          <CornerTicks size="w-2.5 h-2.5" />
-          <div className="flex items-center justify-between gap-4 pb-2 mb-2.5 border-b border-white/10">
-            <div className="flex items-center flex-wrap gap-2">
-              <CloverCrest className="w-4 h-4 text-[#e62e49] shrink-0" />
-              <span className="font-display text-base sm:text-lg font-bold text-[#e4ba59] tracking-wide">
-                {hud.dialogue.who}
+          <div className="absolute -top-5 left-6 flex items-center gap-2.5">
+            <span className="name-tag text-sm sm:text-base">
+              <CloverCrest className="w-4 h-4 shrink-0" />
+              {hud.dialogue.who}
+            </span>
+            {hud.dialogue.role && (
+              <span className="text-[11px] font-bold px-2.5 py-0.5 bg-[#ffcf3f] text-[#0b0c16] -skew-x-12">
+                {hud.dialogue.role}
               </span>
-              {hud.dialogue.role && (
-                <>
-                  <span className="text-white/25 text-xs" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-xs text-[#b8aa98]">{hud.dialogue.role}</span>
-                </>
-              )}
-              {hud.dialogue.perceptionTier && (
-                <>
-                  <span className="text-white/25 text-xs" aria-hidden="true">
-                    ·
-                  </span>
-                  <span className="text-xs font-semibold" style={{ color: hud.dialogue.perceptionColor || '#e4ba59' }}>
-                    {hud.dialogue.perceptionTier}
-                  </span>
-                </>
-              )}
-              {hud.dialogue.perceptionDelta && (
-                <span className="text-xs font-mono-num font-semibold text-[#e4ba59]">
-                  {hud.dialogue.perceptionDelta}
-                </span>
-              )}
-            </div>
-            <span className="text-[11px] text-[#b8aa98] whitespace-nowrap shrink-0">
-              Continue · Space
+            )}
+            {hud.dialogue.perceptionTier && (
+              <span
+                className="text-[11px] font-bold px-2.5 py-0.5 bg-[#0b0c16] border border-white/50 -skew-x-12"
+                style={{ color: hud.dialogue.perceptionColor || '#ffcf3f' }}
+              >
+                {hud.dialogue.perceptionTier}
+                {hud.dialogue.perceptionDelta ? ` ${hud.dialogue.perceptionDelta}` : ''}
+              </span>
+            )}
+          </div>
+          <p className="text-base sm:text-lg font-bold text-[#fff7e6] leading-relaxed">{hud.dialogue.text}</p>
+          <div className="mt-1.5 flex items-center justify-end gap-1.5 text-[11px] font-bold text-[#ffcf3f]">
+            <span className="font-mono-num tracking-wider">SPACE</span>
+            <span className="next-blink" aria-hidden="true">
+              ▼
             </span>
           </div>
-          <p className="text-sm sm:text-base text-[#f5efe0] leading-relaxed">{hud.dialogue.text}</p>
         </div>
       )}
 
@@ -944,25 +978,25 @@ export default function App() {
         <div
           ref={minimapFrameRef}
           aria-label="3D Radar Minimap"
-          className={`pointer-events-none fixed left-3 sm:left-5 z-20 rounded-xs border border-[#e4ba59]/55 shadow-[0_12px_28px_rgba(0,0,0,0.75),inset_0_0_16px_rgba(5,4,8,0.7)] overflow-hidden ${
+          className={`pointer-events-none fixed left-3 sm:left-5 z-20 rounded-xs border border-[#ffcf3f]/55 shadow-[0_12px_28px_rgba(0,0,0,0.75),inset_0_0_16px_rgba(5,4,8,0.7)] overflow-hidden ${
             isTouchDevice && !dockCollapsed
               ? 'bottom-28 w-[124px] h-[82px] sm:w-[176px] sm:h-[114px]'
               : 'bottom-4 w-[134px] h-[88px] sm:w-[196px] sm:h-[124px] md:w-[220px] md:h-[136px]'
           }`}
         >
-          <CornerTicks size="w-2.5 h-2.5" color="border-[#e4ba59]" />
+          <CornerTicks size="w-2.5 h-2.5" color="border-[#ffcf3f]" />
 
-          <div className="absolute top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-[#0a0810]/90 font-mono-num text-[10px] font-bold leading-none text-[#e4ba59]">
+          <div className="absolute top-1 left-1/2 -translate-x-1/2 px-1.5 py-0.5 bg-[#0a0810]/90 font-mono-num text-[10px] font-bold leading-none text-[#ffcf3f]">
             {hud.objective?.includes('Explore') ? '▲' : 'N'}
           </div>
 
           <div className="absolute bottom-1 inset-x-1.5 flex items-center justify-between text-[10px] text-[#e4dccb]">
-            <span className="px-1.5 py-0.5 bg-[#0a0810]/88 font-display tracking-wider text-[9px] text-[#e4ba59]">
+            <span className="px-1.5 py-0.5 bg-[#0a0810]/88 font-display tracking-wider text-[9px] text-[#ffcf3f]">
               Radar
             </span>
             <div className="flex items-center gap-2 px-1.5 py-0.5 bg-[#0a0810]/88">
               <span className="flex items-center gap-1">
-                <span className="inline-block w-1.5 h-1.5 bg-[#e4ba59]" />
+                <span className="inline-block w-1.5 h-1.5 bg-[#ffcf3f]" />
                 <span>You</span>
               </span>
               {hud.enemyVisible && (
@@ -1034,7 +1068,7 @@ export default function App() {
                       }}
                       className={`flex items-center gap-2 px-4 py-2 rounded-xs text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                         hud.isBound
-                          ? 'bg-[#e62e49] hover:bg-[#ff3b56] text-white ring-1 ring-[#e4ba59]'
+                          ? 'bg-[#e62e49] hover:bg-[#ff3b56] text-white ring-1 ring-[#ffcf3f]'
                           : 'bg-[#c81e36] hover:bg-[#e62e49] active:scale-95 text-white'
                       }`}
                     >
@@ -1052,8 +1086,8 @@ export default function App() {
                       onPointerLeave={() => gameRef.current?.setBlocking(false)}
                       className={`flex items-center gap-2 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap shrink-0 ${
                         hud.isBlocking
-                          ? 'bg-[#e4ba59] text-[#050408]'
-                          : 'bg-[#17121f] hover:bg-[#241a2d] border border-[#e4ba59]/25 text-[#f5efe0]'
+                          ? 'bg-[#ffcf3f] text-[#050408]'
+                          : 'bg-[#17121f] hover:bg-[#241a2d] border border-[#ffcf3f]/25 text-[#f5efe0]'
                       }`}
                     >
                       <Shield className="w-4 h-4" />
@@ -1070,7 +1104,7 @@ export default function App() {
                       className={`flex items-center gap-2 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                         hud.dashCooldown > 0
                           ? 'bg-[#120e18] border border-white/8 text-[#7d7268] cursor-not-allowed'
-                          : 'bg-[#1c1322] hover:bg-[#2a192e] border border-[#e4ba59]/35 text-[#e4ba59] cursor-pointer active:scale-95'
+                          : 'bg-[#1c1322] hover:bg-[#2a192e] border border-[#ffcf3f]/35 text-[#ffcf3f] cursor-pointer active:scale-95'
                       }`}
                     >
                       <Zap className="w-4 h-4" />
@@ -1090,7 +1124,7 @@ export default function App() {
                       }}
                       className={`flex items-center gap-2 px-3.5 py-2 rounded-xs text-xs sm:text-sm font-semibold transition whitespace-nowrap shrink-0 ${
                         hud.antiMagic >= 100 && !hud.surgeActive
-                          ? 'bg-[#e62e49] hover:bg-[#ff3e5a] border border-[#e4ba59] text-white cursor-pointer active:scale-95'
+                          ? 'bg-[#e62e49] hover:bg-[#ff3e5a] border border-[#ffcf3f] text-white cursor-pointer active:scale-95'
                           : hud.waveCooldown > 0 ||
                               (hud.antiMagic < (hud.demonDwellerUnlocked && hud.equippedSword === 'dweller' ? 20 : 25) &&
                                 !hud.surgeActive)
@@ -1112,7 +1146,7 @@ export default function App() {
                         className={`flex items-center gap-2 px-3.5 py-2 rounded-xs border text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap shrink-0 active:scale-95 ${
                           hud.equippedSword === 'dweller'
                             ? 'bg-[#0e222b] hover:bg-[#143240] border-[#3de2ff]/60 text-[#7aeaff]'
-                            : 'bg-[#1d1419] hover:bg-[#2c1c23] border-[#e4ba59]/45 text-[#e4ba59]'
+                            : 'bg-[#1d1419] hover:bg-[#2c1c23] border-[#ffcf3f]/45 text-[#ffcf3f]'
                         }`}
                         title="Switch Sword (V / Tab)"
                       >
@@ -1166,7 +1200,7 @@ export default function App() {
             <CornerTicks size="w-3.5 h-3.5" />
             <div className="flex flex-col items-center gap-1.5 mb-5">
               <CloverCrest className="w-5 h-5 text-[#e62e49]" />
-              <h2 className="font-display text-2xl font-bold text-[#e4ba59] text-center text-balance">
+              <h2 className="font-display text-2xl font-bold text-[#ffcf3f] text-center text-balance">
                 {hud.choice.title}
               </h2>
               {hud.choice.subtitle && (
@@ -1179,14 +1213,14 @@ export default function App() {
                   key={opt.label}
                   type="button"
                   onClick={() => gameRef.current?.selectChoice(idx)}
-                  className="group flex items-center justify-between gap-4 w-full text-left px-4 py-3.5 rounded-xs bg-[#14101b] hover:bg-[#231420] border border-white/10 hover:border-[#e4ba59]/60 transition-colors cursor-pointer"
+                  className="group flex items-center justify-between gap-4 w-full text-left px-4 py-3.5 rounded-xs bg-[#14101b] hover:bg-[#231420] border border-white/10 hover:border-[#ffcf3f]/60 transition-colors cursor-pointer"
                 >
                   <span className="text-sm sm:text-base font-medium text-[#f5efe0]">
-                    <span className="font-mono-num text-[#e4ba59] mr-3">{idx + 1}.</span>
+                    <span className="font-mono-num text-[#ffcf3f] mr-3">{idx + 1}.</span>
                     {opt.label}
                   </span>
                   {opt.tag && (
-                    <span className="text-xs text-[#b8aa98] group-hover:text-[#e4ba59] transition-colors whitespace-nowrap shrink-0">
+                    <span className="text-xs text-[#b8aa98] group-hover:text-[#ffcf3f] transition-colors whitespace-nowrap shrink-0">
                       {opt.tag}
                     </span>
                   )}
@@ -1196,7 +1230,7 @@ export default function App() {
             {hud.choice.timed && (
               <div className="mt-5 h-1.5 w-full bg-[#17121e] overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-[#c81e36] to-[#e4ba59] transition-[width] duration-75"
+                  className="h-full bg-gradient-to-r from-[#c81e36] to-[#ffcf3f] transition-[width] duration-75"
                   style={{ width: `${Math.round(hud.choice.progress * 100)}%` }}
                 />
               </div>
@@ -1214,7 +1248,7 @@ export default function App() {
               <CloverCrest className="w-4 h-4 text-[#e62e49]" />
               <span>Chapter {hud.chapter} Complete</span>
             </div>
-            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#c9a252] mb-2 text-balance">
+            <h2 className="font-display text-3xl sm:text-4xl font-bold text-[#ffcf3f] mb-2 text-balance">
               {hud.ending.title}
             </h2>
             <DevilRuneRule className="mx-auto my-3 max-w-[260px]" />
@@ -1257,7 +1291,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => gameRef.current?.restart()}
-                className="flex items-center gap-2 px-5 py-3 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#e4ba59]/28 text-[#f5efe0] font-semibold text-sm sm:text-base transition-colors cursor-pointer whitespace-nowrap"
+                className="flex items-center gap-2 px-5 py-3 rounded-xs bg-[#16121d] hover:bg-[#241825] border border-[#ffcf3f]/28 text-[#f5efe0] font-semibold text-sm sm:text-base transition-colors cursor-pointer whitespace-nowrap"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Play Again</span>
@@ -1282,9 +1316,13 @@ export default function App() {
             className="pointer-events-none absolute inset-0 z-30 bg-[#050408] transition-opacity duration-300"
             style={{ opacity: hud.titleLocationFade ? 0.92 : 0 }}
           />
-          <div className="absolute inset-0 z-40 flex overflow-y-auto bg-gradient-to-r from-[#040306]/97 via-[#0b0509]/78 to-transparent px-5 sm:px-10 lg:px-14 py-3 sm:py-4">
-            <div className="my-auto w-full max-w-[490px] folio-enter">
-            <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#c9a252] mb-1.5 sm:mb-2 tracking-wide">
+          <div className="absolute inset-0 z-40 flex overflow-y-auto bg-gradient-to-r from-[#05060d]/95 via-[#05060d]/35 to-transparent px-5 sm:px-10 lg:px-14 py-3 sm:py-4">
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[-8%] w-[58%] -skew-x-[10deg] bg-[#0b0c16]/90 border-r-[6px] border-[#e5173f]" />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[49%] w-[2.5%] -skew-x-[10deg] bg-[#ffcf3f]/90" />
+            <div aria-hidden="true" className="pointer-events-none absolute left-3 top-3 w-44 h-44 halftone opacity-25" />
+            <div aria-hidden="true" className="pointer-events-none absolute right-6 top-6 font-display text-[6rem] leading-none text-white/[0.07] [writing-mode:vertical-rl] hidden md:block">ブロッククラフト</div>
+            <div className="relative z-10 my-auto w-full max-w-[490px] folio-enter">
+            <div className="flex items-center gap-2 text-[11px] sm:text-xs text-[#ffcf3f] mb-1.5 sm:mb-2 tracking-wide">
               <CloverCrest className="w-4 h-4 text-[#a91c30]" />
               <span className="font-display uppercase text-[10px] sm:text-[11px] tracking-[0.16em]">
                 Five-Leaf Grimoire
@@ -1296,20 +1334,75 @@ export default function App() {
             </div>
 
             <h1
-              aria-label="Black Clover"
-              className="font-display text-4xl sm:text-[2.75rem] xl:text-6xl font-bold tracking-wide text-[#efe6d4] leading-[1.0] whitespace-nowrap"
+              aria-label="Block Craft"
+              className="font-display text-4xl sm:text-[2.75rem] xl:text-6xl tracking-wide text-[#fff7e6] leading-[1.0] whitespace-nowrap -skew-x-6"
+              style={{ WebkitTextStroke: '2px #0b0c16', paintOrder: 'stroke fill', textShadow: '4px 4px 0 #e5173f, 7px 7px 0 #0b0c16' }}
             >
-              <span>Black Cl</span>
-              <span className="relative inline-flex items-center justify-center w-[0.82em] h-[0.82em] align-[-0.12em] mx-[-0.03em] overflow-hidden rounded-full">
-                <img
-                  src="/assets/aistudio/5_leave_grimorie_cad2c5d5.webp"
-                  alt=""
-                  draggable={false}
-                  className="w-full h-full object-contain scale-[1.22] mix-blend-lighten select-none"
-                />
+              <span>Bl</span>
+              <span
+                aria-hidden="true"
+                className="relative inline-flex items-center justify-center w-[0.82em] h-[0.82em] align-[-0.08em] mx-[0.02em]"
+                style={{
+                  filter: 'drop-shadow(4px 4px 0 #e5173f) drop-shadow(3px 3px 0 #0b0c16)',
+                }}
+              >
+                <svg viewBox="0 0 64 64" className="w-full h-full overflow-visible" fill="none">
+                  {/* Top face */}
+                  <polygon
+                    points="32,5 57,19 32,33 7,19"
+                    fill="#fff7e6"
+                    stroke="#0b0c16"
+                    strokeWidth="3.8"
+                    strokeLinejoin="round"
+                  />
+                  {/* Left face */}
+                  <polygon
+                    points="7,19 32,33 32,59 7,45"
+                    fill="#e7d9c1"
+                    stroke="#0b0c16"
+                    strokeWidth="3.8"
+                    strokeLinejoin="round"
+                  />
+                  {/* Right face */}
+                  <polygon
+                    points="57,19 57,45 32,59 32,33"
+                    fill="#c1b096"
+                    stroke="#0b0c16"
+                    strokeWidth="3.8"
+                    strokeLinejoin="round"
+                  />
+                  {/* Subtle top inset highlight for a crisp carved block look */}
+                  <polygon
+                    points="32,12 45,19 32,26 19,19"
+                    fill="#ffffff"
+                    fillOpacity="0.55"
+                    stroke="#0b0c16"
+                    strokeWidth="1.6"
+                    strokeOpacity="0.22"
+                    strokeLinejoin="round"
+                  />
+                  {/* Stepped voxel rim bands on left and right faces */}
+                  <polygon
+                    points="7,19 32,33 32,39.5 26,36.2 26,38.5 20,35.2 20,32.5 13,28.7 13,31 7,27.7"
+                    fill="#fff7e6"
+                    fillOpacity="0.45"
+                  />
+                  <polygon
+                    points="57,19 32,33 32,39.5 38,36.2 38,38.5 44,35.2 44,32.5 51,28.7 51,31 57,27.7"
+                    fill="#e7d9c1"
+                    fillOpacity="0.35"
+                  />
+                  {/* Crisp center ridge highlights */}
+                  <path
+                    d="M32,33 L32,59 M7,19 L32,33 L57,19"
+                    stroke="#0b0c16"
+                    strokeWidth="3"
+                    strokeLinejoin="round"
+                  />
+                </svg>
               </span>
               <span className="sr-only">o</span>
-              <span>ver</span>
+              <span>ck Craft</span>
             </h1>
 
             <DevilRuneRule className="mt-2.5 mb-2.5 max-w-[290px]" />
@@ -1366,7 +1459,7 @@ export default function App() {
             )}
 
             {/* Dark Grimoire Chapter Select Ledger */}
-            <div className="mt-3 border-t border-[#8f1325]/45 divide-y divide-[#c9a252]/12 max-w-md">
+            <div className="mt-3 border-t border-[#8f1325]/45 divide-y divide-[#ffcf3f]/12 max-w-md">
               {CHAPTERS.map((ch) => {
                 const isDone = hud.savedGame?.completedChapters.includes(ch.num) ?? false;
                 return (
@@ -1377,11 +1470,11 @@ export default function App() {
                     className="group flex items-center justify-between gap-3 w-full py-1.5 text-left hover:pl-1.5 hover:bg-[#8f1325]/12 transition-all duration-150 cursor-pointer"
                   >
                     <div className="flex items-baseline gap-3 min-w-0">
-                      <span className="font-mono-num text-[11px] text-[#a91c30] group-hover:text-[#c9a252] transition-colors shrink-0">
+                      <span className="font-mono-num text-[11px] text-[#a91c30] group-hover:text-[#ffcf3f] transition-colors shrink-0">
                         {ch.index}
                       </span>
                       <div className="min-w-0 truncate">
-                        <span className="font-display text-[13px] sm:text-sm font-bold text-[#efe6d4] group-hover:text-[#c9a252] transition-colors">
+                        <span className="font-display text-[13px] sm:text-sm font-bold text-[#efe6d4] group-hover:text-[#ffcf3f] transition-colors">
                           {ch.title}
                         </span>
                         <span className="text-[11px] text-[#9b8c7a] ml-2 hidden sm:inline">
@@ -1390,15 +1483,15 @@ export default function App() {
                       </div>
                     </div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {isDone && <Check className="w-3.5 h-3.5 text-[#c9a252]" aria-label="Completed" />}
-                      <ArrowRight className="w-3.5 h-3.5 text-[#8f1325] group-hover:text-[#c9a252] group-hover:translate-x-0.5 transition-all" />
+                      {isDone && <Check className="w-3.5 h-3.5 text-[#ffcf3f]" aria-label="Completed" />}
+                      <ArrowRight className="w-3.5 h-3.5 text-[#8f1325] group-hover:text-[#ffcf3f] group-hover:translate-x-0.5 transition-all" />
                     </div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="mt-3 pt-2.5 border-t border-[#c9a252]/18 max-w-md">
+            <div className="mt-3 pt-2.5 border-t border-[#ffcf3f]/18 max-w-md">
               <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.14em] text-[#a69684] mb-1.5">
                 <CloverCrest className="w-3 h-3 text-[#8f1325]" />
                 <span>Realms · Free Roam</span>
@@ -1445,7 +1538,7 @@ export default function App() {
               type="button"
               onClick={() => gameRef.current?.cycleTitleLocation(-1)}
               aria-label="Previous location"
-              className="p-0.5 text-[#cfc3ae] hover:text-[#e4ba59] transition-colors cursor-pointer"
+              className="p-0.5 text-[#cfc3ae] hover:text-[#ffcf3f] transition-colors cursor-pointer"
             >
               <ChevronLeft className="w-3.5 h-3.5" />
             </button>
@@ -1464,7 +1557,7 @@ export default function App() {
                     onClick={() => gameRef.current?.selectTitleLocation(idx)}
                     className={`h-1 rounded-full transition-all cursor-pointer ${
                       idx === hud.titleLocationIndex
-                        ? 'w-4 bg-[#e4ba59]'
+                        ? 'w-4 bg-[#ffcf3f]'
                         : 'w-1.5 bg-white/25 hover:bg-white/55'
                     }`}
                   />
@@ -1475,7 +1568,7 @@ export default function App() {
               type="button"
               onClick={() => gameRef.current?.cycleTitleLocation(1)}
               aria-label="Next location"
-              className="p-0.5 text-[#cfc3ae] hover:text-[#e4ba59] transition-colors cursor-pointer"
+              className="p-0.5 text-[#cfc3ae] hover:text-[#ffcf3f] transition-colors cursor-pointer"
             >
               <ChevronRight className="w-3.5 h-3.5" />
             </button>

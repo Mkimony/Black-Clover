@@ -3,16 +3,16 @@
 @layer base {
   :root {
     color-scheme: dark;
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --ink-void: #040306;
-    --ink-obsidian: #09060b;
-    --ink-panel: rgba(9, 6, 11, 0.94);
-    --ink-border: rgba(186, 146, 78, 0.28);
-    --crimson: #8f1325;
-    --crimson-bright: #b81d34;
-    --gold: #c9a252;
-    --parchment: #efe6d4;
-    --muted: #a69684;
+    font-family: 'Zen Kaku Gothic New', system-ui, -apple-system, sans-serif;
+    --ink: #0b0c16;
+    --ink-2: #151833;
+    --ink-void: #05060d;
+    --cream: #fff7e6;
+    --red: #e5173f;
+    --red-deep: #8f0f28;
+    --gold: #ffcf3f;
+    --cyan: #38e1ff;
+    --muted: #b7b2c9;
   }
 
   html,
@@ -24,87 +24,155 @@
     padding: 0;
     overflow: hidden;
     background-color: var(--ink-void);
-    color: var(--parchment);
+    color: var(--cream);
     user-select: none;
   }
 }
 
+/* Display type: heavy Japanese-gothic poster face used for titles, names and shouts */
 .font-display {
-  font-family: 'Cinzel', Georgia, serif;
+  font-family: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
 }
 
+/* HUD numerals and tags: tall condensed italic, like a fighting-game scoreboard */
 .font-mono-num {
-  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-family: 'Barlow Condensed', 'Zen Kaku Gothic New', sans-serif;
+  font-style: italic;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
 }
 
-/* Weathered blackened-leather & forged-iron grimoire panels (no blur, no neon glow) */
-.folio-panel {
-  background-color: rgba(10, 7, 11, 0.93);
-  background-image:
-    linear-gradient(180deg, rgba(143, 19, 37, 0.08) 0%, rgba(0, 0, 0, 0) 36%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.014) 0px,
-      rgba(255, 255, 255, 0.014) 1px,
-      transparent 1px,
-      transparent 7px
-    );
-  border: 1px solid rgba(186, 146, 78, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(201, 162, 82, 0.14),
-    inset 0 0 0 1px rgba(143, 19, 37, 0.24),
-    0 12px 32px rgba(0, 0, 0, 0.72);
+@layer components {
+  /* Anime HUD plate: slanted ink slab, cream outline, hard crimson offset shadow, halftone dots */
+  .folio-panel,
+  .folio-panel-strong {
+    position: relative;
+    isolation: isolate;
+    background: none;
+    border: 0;
+    box-shadow: none;
+    color: var(--cream);
+  }
+  .folio-panel::before,
+  .folio-panel-strong::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    transform: skewX(-5deg);
+    background:
+      radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1.5px) 0 0 / 6px 6px,
+      linear-gradient(100deg, var(--ink) 0%, var(--ink-2) 100%);
+    border: 2px solid var(--cream);
+    box-shadow: 4px 4px 0 var(--red);
+  }
+  .folio-panel-strong::before {
+    border-color: var(--gold);
+    box-shadow: 6px 6px 0 var(--red);
+  }
+  .folio-panel-strong::after {
+    content: '';
+    position: absolute;
+    left: -9px;
+    top: 10%;
+    bottom: 10%;
+    width: 6px;
+    z-index: -1;
+    pointer-events: none;
+    transform: skewX(-5deg);
+    background: var(--red);
+  }
+
+  /* Action buttons: slanted slabs, text stays readable but leans with the slant */
+  .demon-btn-primary,
+  .demon-btn-secondary {
+    transform: skewX(-8deg);
+    border: 2px solid var(--cream);
+    font-family: 'Dela Gothic One', 'Zen Kaku Gothic New', sans-serif;
+    font-weight: 400;
+    box-shadow: 3px 3px 0 #000;
+    transition:
+      translate 120ms ease-out,
+      box-shadow 120ms ease-out,
+      background-color 120ms ease-out;
+  }
+  .demon-btn-primary > *,
+  .demon-btn-secondary > * {
+    transform: skewX(8deg);
+  }
+  .demon-btn-primary {
+    background: linear-gradient(180deg, #ff2a52 0%, var(--red) 55%, var(--red-deep) 100%);
+    color: #fff;
+  }
+  .demon-btn-secondary {
+    background: linear-gradient(180deg, #23264a 0%, var(--ink) 100%);
+    color: var(--cream);
+  }
+  .demon-btn-primary:hover,
+  .demon-btn-secondary:hover {
+    translate: -2px -2px;
+    box-shadow: 5px 5px 0 var(--gold);
+  }
+  .demon-btn-primary:active,
+  .demon-btn-secondary:active {
+    translate: 2px 2px;
+    box-shadow: 1px 1px 0 #000;
+  }
+  .demon-btn-primary:focus-visible,
+  .demon-btn-secondary:focus-visible {
+    outline: 3px solid var(--cyan);
+    outline-offset: 3px;
+  }
+
+  /* Slanted gauge track: every HP / stamina bar leans the same way */
+  .anime-bar {
+    transform: skewX(-20deg);
+    outline: 1.5px solid rgba(255, 247, 230, 0.85);
+    outline-offset: 0;
+    background-color: #05060d !important;
+  }
+  .anime-bar-seg {
+    background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, 0.55) 9px 11px);
+  }
 }
 
-.folio-panel-strong {
-  background-color: rgba(8, 5, 9, 0.97);
-  background-image:
-    linear-gradient(180deg, rgba(143, 19, 37, 0.12) 0%, rgba(0, 0, 0, 0) 42%),
-    repeating-linear-gradient(
-      -45deg,
-      rgba(255, 255, 255, 0.016) 0px,
-      rgba(255, 255, 255, 0.016) 1px,
-      transparent 1px,
-      transparent 8px
-    );
-  border: 1px solid rgba(186, 146, 78, 0.36);
-  box-shadow:
-    inset 0 1px 0 rgba(201, 162, 82, 0.2),
-    inset 0 0 0 1px rgba(143, 19, 37, 0.32),
-    0 20px 50px rgba(0, 0, 0, 0.84);
+/* Name plates: red slanted tag that sits on the corner of a panel */
+.name-tag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 16px 3px 12px;
+  color: #fff;
+  font-family: 'Dela Gothic One', sans-serif;
+  isolation: isolate;
+}
+.name-tag::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(-14deg);
+  background: var(--red);
+  border: 2px solid var(--cream);
+  box-shadow: 3px 3px 0 #000;
 }
 
-/* Forged oxblood seal button (matte dark-fantasy finish, zero glow) */
-.demon-btn-primary {
-  background-image: linear-gradient(180deg, #9d172b 0%, #6d0e1d 100%);
-  border: 1px solid rgba(201, 162, 82, 0.42);
-  color: #f4ecda;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 210, 180, 0.18),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
-    0 6px 18px rgba(0, 0, 0, 0.58);
+/* Halftone screen-tone dots for decorative corners */
+.halftone {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.55) 1.2px, transparent 1.8px);
+  background-size: 7px 7px;
 }
 
-.demon-btn-primary:hover {
-  background-image: linear-gradient(180deg, #b81d34 0%, #831224 100%);
-  border-color: rgba(201, 162, 82, 0.68);
-}
-
-/* Blackened-iron grimoire action button */
-.demon-btn-secondary {
-  background-image: linear-gradient(180deg, #171219 0%, #0d090e 100%);
-  border: 1px solid rgba(186, 146, 78, 0.32);
-  color: #ede4d1;
-  box-shadow:
-    inset 0 1px 0 rgba(201, 162, 82, 0.1),
-    0 6px 16px rgba(0, 0, 0, 0.52);
-}
-
-.demon-btn-secondary:hover {
-  background-image: linear-gradient(180deg, #24141b 0%, #150b10 100%);
-  border-color: rgba(184, 29, 52, 0.65);
-  color: #f7f0de;
+.anime-vignette {
+  background:
+    radial-gradient(ellipse at center, transparent 55%, rgba(5, 6, 13, 0.55) 100%),
+    linear-gradient(180deg, rgba(5, 6, 13, 0.35) 0%, transparent 14%, transparent 80%, rgba(5, 6, 13, 0.5) 100%);
 }
 
 .speed-lines {
@@ -137,8 +205,8 @@ input[type='range'].grimoire-range {
   -webkit-appearance: none;
   appearance: none;
   height: 4px;
-  background: linear-gradient(90deg, rgba(143, 19, 37, 0.6), rgba(201, 162, 82, 0.3));
-  border: 1px solid rgba(186, 146, 78, 0.22);
+  background: linear-gradient(90deg, #e5173f, #ffcf3f);
+  border: 1px solid #fff7e6;
   border-radius: 1px;
   outline: none;
 }
@@ -150,8 +218,8 @@ input[type='range'].grimoire-range::-webkit-slider-thumb {
   height: 13px;
   border-radius: 1px;
   transform: rotate(45deg);
-  background: #c9a252;
-  border: 1px solid #09060b;
+  background: #fff7e6;
+  border: 2px solid #e5173f;
   cursor: pointer;
 }
 
@@ -162,4 +230,26 @@ input[type='range'].grimoire-range::-webkit-slider-thumb {
   .folio-enter {
     animation: none !important;
   }
+}
+
+@keyframes spellShoutPop {
+  0% { opacity: 0; transform: translateY(-6px) scale(0.92); }
+  12% { opacity: 1; transform: translateY(0) scale(1.02); }
+  20% { transform: translateY(0) scale(1); }
+  84% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-4px) scale(0.96); }
+}
+@keyframes burstSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.spell-shout { animation: spellShoutPop 1.65s cubic-bezier(0.2, 0.9, 0.3, 1) forwards; }
+.spell-burst { animation: burstSpin 9s linear infinite; }
+@keyframes nextBlink {
+  0%, 100% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0.35; transform: translateY(3px); }
+}
+.next-blink { animation: nextBlink 900ms ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .spell-shout, .spell-burst, .next-blink { animation: none; }
 }

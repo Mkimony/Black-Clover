@@ -188,6 +188,23 @@ export class SoundEngine {
     return this.muted;
   }
 
+  /** Voice the spell name aloud (browser speech synthesis). Casters sound distinct by pitch/rate. */
+  public speakShout(text: string, isPlayer = false) {
+    if (this.muted || this.volumePercent <= 0) return;
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      const synth = window.speechSynthesis;
+      synth.cancel();
+      const u = new SpeechSynthesisUtterance(text.replace(/[!:]/g, '').trim());
+      u.rate = isPlayer ? 1.05 : 0.92;
+      u.pitch = isPlayer ? 1.25 : 0.75;
+      u.volume = Math.min(1, this.volumePercent / 100);
+      synth.speak(u);
+    } catch {
+      /* speech is optional */
+    }
+  }
+
   public sfx(freq: number, dur = 0.1, type: OscillatorType = 'square', vol = 0.05) {
     if (this.muted || this.volumePercent <= 0) return;
     try {

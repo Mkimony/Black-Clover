@@ -11,6 +11,7 @@ import {
   buildDemonSlayerSword,
   buildVoxelHuman,
   buildYunoCaptivityProps,
+  updateCharacterClothPhysics,
 } from './characters';
 import {
   createBlobShadowTexture,
@@ -46,6 +47,8 @@ import {
   SwordId,
 } from './types';
 import { buildWorld, HageMode, WorldHandles } from './world';
+import { CASTER_KITS, availableSpells, splitSpellName } from './spells';
+import * as progression from './progression';
 
 const ease = (t: number) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -348,19 +351,20 @@ export function createAstaGame(
   // 1. Asta (CA) -> Stylized Voxel Humanoid with Black Bulls headband, emerald eyes & spiky ash-blond hair
   const CA = buildVoxelHuman(
     {
-      skin: 0xedd0a3,
-      hair: 0xd9d2bc,
-      cloth: 0x201e2e,
-      collar: 0xc92c3e,
-      belt: 0x563925,
-      arm: 0xedd0a3,
-      band: 0x1a1924,
-      pants: 0x1a1926,
-      boot: 0x14131c,
-      eye: '#2fc44c',
-      brow: '#9b9178',
+      skin: 0xf0c9a5,
+      hair: 0xd4c9a8,
+      cloth: 0xece6d8,
+      collar: 0xe6dfd0,
+      belt: 0x7a4d32,
+      arm: 0xf0c9a5,
+      band: 0x22303c,
+      pants: 0x263642,
+      boot: 0x4b3628,
+      eye: '#34b566',
+      brow: '#a89a78',
       hairStyle: 'spiky',
-      headband: { color: 0x1c1b28, starColor: 0xe02c44 },
+      headband: { color: 0x262326, starColor: 0xc82b32 },
+      variant: 'asta',
     },
     maxAniso,
     blobTex,
@@ -401,7 +405,7 @@ export function createAstaGame(
   CA.root.add(guardWard);
 
   // Black Bulls Squad robe mantle (awarded in Chapter 2 finale)
-  const astaBlackBullCloak = buildBlackBullsCloak();
+  const astaBlackBullCloak = buildBlackBullsCloak(maxAniso, CA.root);
   astaBlackBullCloak.visible = false;
   CA.hips.add(astaBlackBullCloak);
 
@@ -488,21 +492,19 @@ export function createAstaGame(
   // 2. Yuno (CY) -> Minecraft-like Voxel Humanoid with four-leaf emerald necklace & wind hair
   const CY = buildVoxelHuman(
     {
-      skin: 0xedd0a3,
-      hair: 0x151724,
-      cloth: 0x234c96,
-      coat: 0x1c3d7a,
-      collar: 0xe8dec2,
-      belt: 0x5c3c24,
-      arm: 0x234c96,
-      band: 0x182b52,
-      pants: 0x191d2e,
-      boot: 0x12131b,
-      eye: '#d69b24',
-      brow: '#151724',
+      skin: 0xf1cba8,
+      hair: 0x1f251f,
+      cloth: 0x23262c,
+      collar: 0x1e2128,
+      belt: 0x74482c,
+      arm: 0x23262c,
+      band: 0xcfb056,
+      pants: 0x282c34,
+      boot: 0x5c402c,
+      eye: '#d49028',
+      brow: '#262c26',
       hairStyle: 'side',
-      spikyTufts: true,
-      pendant: 0x3ee082,
+      variant: 'yuno',
     },
     maxAniso,
     blobTex,
@@ -577,17 +579,19 @@ export function createAstaGame(
 
   // Sekke Bronzazza (CN)
   const CN = makeCastVoxel({
-    skin: 0xe8cc9d,
-    hair: 0x8f6b32,
-    cloth: 0xb87535,
-    coat: 0x8a5122,
-    belt: 0xd8c89c,
-    collar: 0xd8c89c,
-    arm: 0xb87535,
-    band: 0xd8c89c,
-    eye: '#7a5a2a',
+    skin: 0xeec6a4,
+    hair: 0xb9a46d,
+    cloth: 0x272d27,
+    belt: 0x6e482c,
+    collar: 0x7b9562,
+    arm: 0x272d27,
+    band: 0xcfb056,
+    pants: 0x272d27,
+    boot: 0x5c402c,
+    eye: '#6a5634',
+    brow: '#7e6a42',
     hairStyle: 'pompadour',
-    smirk: true,
+    variant: 'sekke',
   });
 
   // Salim Hapshass (CS)
@@ -627,22 +631,19 @@ export function createAstaGame(
 
   // Chapter 3 Cast: Black Bulls Squadmates + Heath Grice + Saussy Villagers
   const CMagna = makeCastVoxel({
-    skin: 0xe8c796,
-    hair: 0x1a1922,
-    cloth: 0x1d1a22,
-    coat: 0x18161e,
-    cloak: 0x15151d,
-    cloakTrim: 0xd8b44c,
-    belt: 0xd9303e,
-    collar: 0xff7a2a,
-    arm: 0xe8c796,
-    band: 0xd9303e,
-    pants: 0x1b1c26,
-    boot: 0x14131a,
-    eye: '#e07a24',
+    skin: 0xeac2a0,
+    hair: 0x6e2c91,
+    cloth: 0x232329,
+    belt: 0x6c462e,
+    collar: 0x942c30,
+    arm: 0x232329,
+    band: 0x942c30,
+    pants: 0x28282f,
+    boot: 0x423832,
+    eye: '#6a5e44',
+    brow: '#2d1c38',
     hairStyle: 'pompadour',
-    glasses: 0xff8c24,
-    smirk: true,
+    variant: 'magna',
   });
   const CNoelle = makeCastVoxel({
     skin: 0xf4dac0,
@@ -838,17 +839,19 @@ export function createAstaGame(
 
   // Father Orsi, Nash, Sister Lily (Hage Church)
   const Orsi = makeCastVoxel({
-    skin: 0xe4c296,
-    hair: 0xbac0ca,
-    cloth: 0x1d1d26,
-    coat: 0x1d1d26,
-    belt: 0x523927,
-    collar: 0xf4f4f6,
-    arm: 0x1d1d26,
-    band: 0xf4f4f6,
-    eye: '#4a6484',
+    skin: 0xeec7a4,
+    hair: 0xc4c4bc,
+    cloth: 0x22262e,
+    belt: 0x4a3b30,
+    collar: 0xf2efe8,
+    arm: 0x22262e,
+    band: 0xf0ede6,
+    pants: 0x22252b,
+    boot: 0x4f3828,
+    eye: '#5c4130',
+    brow: '#a4a59f',
     hairStyle: 'back',
-    hat: 'priest',
+    variant: 'orsi',
   });
   const Nash = makeCastVoxel({
     skin: 0xe8cc9d,
@@ -864,19 +867,19 @@ export function createAstaGame(
     scale: 0.76,
   });
   const Lily = makeCastVoxel({
-    skin: 0xecd2aa,
-    hair: 0x2b242c,
-    cloth: 0x1b1c26,
-    coat: 0x1b1c26,
-    belt: 0xd8c89c,
-    collar: 0xf2f2f4,
-    arm: 0x1b1c26,
-    band: 0xf2f2f4,
-    eye: '#3b66b8',
+    skin: 0xf4d4bc,
+    hair: 0x222a36,
+    cloth: 0x1f2633,
+    belt: 0x584030,
+    collar: 0xf2ede2,
+    arm: 0x1f2633,
+    band: 0xf2ede2,
+    eye: '#4c94e8',
     hairStyle: 'none',
     bust: true,
     hat: 'veil',
     blush: true,
+    variant: 'lily',
   });
   const TowerMaster = makeCastVoxel({
     skin: 0xdec096,
@@ -1048,6 +1051,24 @@ export function createAstaGame(
   CYa.root.position.set(2, 7.2, -35.0);
   sitPose(CYa, true);
 
+  // Every character rig in the game participates in secondary cloth/hair physics
+  const allClothRigs: CharacterRig[] = [
+    CA,
+    CY,
+    CE,
+    CN,
+    CS,
+    CYa,
+    Orsi,
+    Nash,
+    Lily,
+    TowerMaster,
+    Thief,
+    ...ch3Cast,
+    ...ch4Cast,
+    ...CAP.map((c) => c.m),
+  ];
+
   // Hand-raise state for all 9 Magic Knight Captains (indices 0..7 = CAP, 8 = Yami)
   const captainRaise = new Array<number>(9).fill(0);
   const captainRaiseTarget = new Array<number>(9).fill(0);
@@ -1165,6 +1186,7 @@ export function createAstaGame(
     kind: 'wind' | 'bronze' | 'dark' | 'fire' | 'ice' | 'water' | 'smoke' | 'crystal' | 'antimagic';
     life: number;
     reflected?: boolean;
+    trailCd?: number;
   }
   const magicBolts: MagicBolt[] = [];
 
@@ -1586,15 +1608,17 @@ export function createAstaGame(
       sun.intensity = 1.05;
     } else if (name === 'saussy') {
       const clear = S.saussyMistCleared;
+      world.saussyMistGroup.visible = !clear;
+      if (clear) world.heathIceSpireGroup.visible = false;
       scene.background = new THREE.Color(clear ? 0x9cd0f2 : 0xc4d9e8);
       sceneFog.color.setHex(clear ? 0xd2e8f6 : 0xd6e6f2);
-      sceneFog.near = clear ? 34 : 11;
-      sceneFog.far = clear ? 142 : 44;
+      sceneFog.near = clear ? 38 : 13;
+      sceneFog.far = clear ? 156 : 50;
       hemiLight.color.setHex(clear ? 0xe4f2ff : 0xd0e6f8);
       hemiLight.groundColor.setHex(clear ? 0x7b90a4 : 0x62788f);
-      hemiLight.intensity = clear ? 0.92 : 0.78;
+      hemiLight.intensity = clear ? 0.96 : 0.8;
       sun.color.setHex(clear ? 0xfff5e0 : 0xdbeeff);
-      sun.intensity = clear ? 1.42 : 0.95;
+      sun.intensity = clear ? 1.48 : 0.98;
     } else if (name === 'dungeon') {
       scene.background = new THREE.Color(0x16141d);
       sceneFog.color.setHex(0x1e1a28);
@@ -1914,12 +1938,34 @@ export function createAstaGame(
   ) => {
     if (!S.started || S.cine) return;
     spellShoutState = { caster, attribute, spellName, color, isPlayer, id: ++spellShoutSeq };
+    sound.speakShout(`${attribute}! ${spellName}`, isPlayer);
     emitHud();
     if (spellShoutTimer !== null) clearTimeout(spellShoutTimer);
     spellShoutTimer = window.setTimeout(() => {
       spellShoutState = null;
       emitHud();
     }, 1750);
+  };
+
+  /** Cast one spell from a caster's attribute kit: shout, bolts, ring, sfx. Returns the cooldown to wait. */
+  const castKitSpell = (kitId: string, phase = 0): number => {
+    const kit = CASTER_KITS[kitId];
+    const pool = availableSpells(kit, S.E.hp, phase);
+    const spell = pool[pickSpellIndex(pool.length)];
+    const { prefix, shout } = splitSpellName(spell.name);
+    showSpellShout(kit.name, prefix || kit.attribute, shout, kit.color);
+    spell.bolts.forEach((bolt) => {
+      const angle =
+        bolt.angle === 'rand'
+          ? (Math.random() - 0.5) * 0.18
+          : bolt.angle === 'randSide'
+            ? (Math.random() < 0.5 ? -1 : 1) * 0.22
+            : bolt.angle;
+      spawnMagicBolt(bolt.kind, angle);
+    });
+    if (spell.ring) spawnRing(S.E.z, spell.ring.radius, -S.E.x, spell.ring.color);
+    sound.sfx(kit.sfx.freq, kit.sfx.dur, kit.sfx.wave, kit.sfx.vol);
+    return spell.cooldown ?? kit.baseCooldown;
   };
 
   const pickSpellIndex = (count: number) => {
@@ -2228,46 +2274,252 @@ export function createAstaGame(
   ) => {
     const g = new THREE.Group();
     if (kind === 'wind') {
-      g.add(new THREE.Mesh(windBoltGeo, windBoltMat));
-      const ring = new THREE.Mesh(windBoltRingGeo, windBoltRingMat);
-      ring.rotation.x = Math.PI / 2;
-      g.add(ring);
+      // Swirling emerald cyclone vortex + razor crescent wind-scythe blades
+      const core = new THREE.Mesh(
+        new THREE.ConeGeometry(0.18, 1.3, 8, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xd8ffee,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      core.rotation.x = -Math.PI / 2;
+      g.add(core);
+
+      const spin = new THREE.Group();
+      spin.userData.spinZ = 14;
+      for (let k = 0; k < 3; k++) {
+        const blade = new THREE.Mesh(
+          new THREE.TorusGeometry(0.46 + k * 0.08, 0.055, 6, 18, Math.PI * 0.78),
+          windBoltMat,
+        );
+        blade.position.z = 0.25 - k * 0.28;
+        blade.rotation.z = (k * Math.PI * 2) / 3;
+        blade.rotation.x = 0.35;
+        spin.add(blade);
+      }
+      // Expanding rear vortex rings
+      for (let r = 0; r < 2; r++) {
+        const ring = new THREE.Mesh(windBoltRingGeo, windBoltRingMat);
+        ring.position.z = -0.35 - r * 0.38;
+        ring.scale.setScalar(0.85 + r * 0.36);
+        spin.add(ring);
+      }
+      g.add(spin);
     } else if (kind === 'bronze') {
-      g.add(new THREE.Mesh(bronzeBoltGeo, bronzeBoltMat));
+      // Gleaming armored bronze creation cannonball with rivets, nose cone & orbiting shields
+      const hull = new THREE.Mesh(bronzeBoltGeo, bronzeBoltMat);
+      hull.scale.set(1.05, 1.05, 1.25);
+      g.add(hull);
+      const bandMat = new THREE.MeshStandardMaterial({ color: 0x7c4a1e, roughness: 0.35, metalness: 0.85 });
+      const b1 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.055, 6, 12), bandMat);
+      g.add(b1);
+      const b2 = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.045, 6, 12), bandMat);
+      b2.rotation.y = Math.PI / 2;
+      g.add(b2);
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 6), bronzeBoltMat);
+      nose.rotation.x = Math.PI / 2;
+      nose.position.z = 0.42;
+      g.add(nose);
+      const orbit = new THREE.Group();
+      orbit.userData.spinZ = 9;
+      for (let k = 0; k < 4; k++) {
+        const plate = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.36), bronzeBoltMat);
+        const ang = (k * Math.PI) / 2;
+        plate.position.set(Math.cos(ang) * 0.52, Math.sin(ang) * 0.52, -0.05);
+        plate.rotation.z = ang;
+        orbit.add(plate);
+      }
+      g.add(orbit);
     } else if (kind === 'fire') {
-      g.add(new THREE.Mesh(fireBoltGeo, fireBoltMat));
-      const ring = new THREE.Mesh(fireRingGeo, fireRingMat);
-      ring.rotation.x = Math.PI / 2;
-      g.add(ring);
+      // Blazing roaring meteor fireball with white-hot core & swept-back flame tongues
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xfff5b0 }),
+      );
+      g.add(core);
+      const outer = new THREE.Mesh(
+        new THREE.SphereGeometry(0.39, 12, 10),
+        new THREE.MeshBasicMaterial({
+          color: 0xff6218,
+          transparent: true,
+          opacity: 0.88,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      g.add(outer);
+
+      const spin = new THREE.Group();
+      spin.userData.spinZ = 10;
+      const tongueGeo = new THREE.ConeGeometry(0.17, 1.05, 5);
+      tongueGeo.rotateX(-Math.PI / 2);
+      const tongueMat = new THREE.MeshBasicMaterial({
+        color: 0xff8a22,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      });
+      for (let k = 0; k < 6; k++) {
+        const ang = (k / 6) * Math.PI * 2;
+        const tongue = new THREE.Mesh(tongueGeo, k % 2 === 0 ? tongueMat : fireRingMat);
+        tongue.position.set(Math.cos(ang) * 0.22, Math.sin(ang) * 0.22, -0.45);
+        tongue.rotation.set(Math.sin(ang) * 0.18, -Math.cos(ang) * 0.18, ang);
+        spin.add(tongue);
+      }
+      const halo = new THREE.Mesh(fireRingGeo, fireRingMat);
+      halo.position.z = -0.15;
+      spin.add(halo);
+      g.add(spin);
     } else if (kind === 'water') {
-      g.add(new THREE.Mesh(waterBoltGeo, waterBoltMat));
-      const ring = new THREE.Mesh(waterRingGeo, waterRingMat);
-      ring.rotation.x = Math.PI / 2;
-      g.add(ring);
+      // Sculpted Sea Dragon wave head with glowing eyes, horns, dorsal fins & double-helix wake
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.96, 6), waterBoltMat);
+      head.rotation.x = Math.PI / 2;
+      head.position.z = 0.26;
+      g.add(head);
+      const body = new THREE.Mesh(waterBoltGeo, waterBoltMat);
+      body.scale.set(1.15, 0.95, 1.45);
+      body.position.z = -0.18;
+      g.add(body);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0xe6fbff });
+      ([-1, 1] as const).forEach((s) => {
+        const eye = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.12), eyeMat);
+        eye.position.set(s * 0.19, 0.12, 0.34);
+        g.add(eye);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.56, 4), waterRingMat);
+        horn.position.set(s * 0.22, 0.24, -0.02);
+        horn.rotation.set(-0.95, s * 0.22, -s * 0.3);
+        g.add(horn);
+      });
+      // Dorsal wave crest spines
+      for (let k = 0; k < 3; k++) {
+        const fin = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.42 - k * 0.06, 4), waterRingMat);
+        fin.position.set(0, 0.3 - k * 0.04, -0.12 - k * 0.34);
+        fin.rotation.x = -0.6;
+        g.add(fin);
+      }
+      const wake = new THREE.Group();
+      wake.userData.spinZ = -9;
+      for (let k = 0; k < 2; k++) {
+        const ring = new THREE.Mesh(waterRingGeo, waterRingMat);
+        ring.position.z = -0.35 - k * 0.42;
+        ring.scale.setScalar(0.95 + k * 0.28);
+        wake.add(ring);
+      }
+      g.add(wake);
     } else if (kind === 'ice') {
-      g.add(new THREE.Mesh(iceLanceGeo, iceLanceMat));
-      const ring = new THREE.Mesh(iceRingGeo, iceRingMat);
-      g.add(ring);
+      // Multi-faceted frost lance flanked by 4 orbiting angled icicle shards & snowflake aura
+      const spear = new THREE.Mesh(iceLanceGeo, iceLanceMat);
+      spear.scale.set(1.15, 1.15, 1.25);
+      g.add(spear);
+      const orbit = new THREE.Group();
+      orbit.userData.spinZ = 11;
+      const shardGeo = new THREE.ConeGeometry(0.085, 0.65, 4);
+      shardGeo.rotateX(Math.PI / 2);
+      for (let k = 0; k < 4; k++) {
+        const ang = (k * Math.PI) / 2;
+        const sh = new THREE.Mesh(shardGeo, iceLanceMat);
+        sh.position.set(Math.cos(ang) * 0.34, Math.sin(ang) * 0.34, -0.05);
+        orbit.add(sh);
+      }
+      const star = new THREE.Mesh(iceRingGeo, iceRingMat);
+      star.scale.setScalar(1.25);
+      orbit.add(star);
+      const hexBarGeo = new THREE.BoxGeometry(0.84, 0.045, 0.045);
+      for (let k = 0; k < 3; k++) {
+        const bar = new THREE.Mesh(hexBarGeo, iceRingMat);
+        bar.rotation.z = (k * Math.PI) / 3;
+        bar.position.z = -0.18;
+        orbit.add(bar);
+      }
+      g.add(orbit);
     } else if (kind === 'smoke') {
-      g.add(new THREE.Mesh(smokeBoltGeo, smokeBoltMat));
-      const ring = new THREE.Mesh(smokeRingGeo, smokeRingMat);
-      ring.rotation.x = Math.PI / 2;
-      g.add(ring);
+      // Menacing billowing cluster of churning toxic smoke clouds around a glowing venom core
+      const core = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 8, 8),
+        new THREE.MeshBasicMaterial({ color: 0xc292f2, transparent: true, opacity: 0.9 }),
+      );
+      g.add(core);
+      const cloud = new THREE.Group();
+      cloud.userData.spinY = 4.5;
+      cloud.userData.spinZ = 3.2;
+      const offsets: Array<[number, number, number, number]> = [
+        [0, 0, 0, 1.0],
+        [0.34, 0.16, -0.18, 0.78],
+        [-0.36, -0.12, -0.22, 0.82],
+        [0.14, -0.28, -0.42, 0.72],
+        [-0.18, 0.28, -0.38, 0.74],
+        [0.0, 0.06, -0.68, 0.66],
+      ];
+      offsets.forEach(([ox, oy, oz, sc]) => {
+        const puff = new THREE.Mesh(smokeBoltGeo, smokeBoltMat);
+        puff.position.set(ox, oy, oz);
+        puff.scale.setScalar(sc);
+        cloud.add(puff);
+      });
+      const mist = new THREE.Mesh(smokeRingGeo, smokeRingMat);
+      mist.position.z = -0.2;
+      cloud.add(mist);
+      g.add(cloud);
     } else if (kind === 'crystal') {
-      const shardMat = S.marsPhase === 2 && Math.abs(angleOffset) > 0.1 ? crystalCrimsonMat : crystalShardMat;
-      g.add(new THREE.Mesh(crystalShardGeo, shardMat));
-      const ring = new THREE.Mesh(iceRingGeo, shardMat === crystalCrimsonMat ? fireRingMat : iceRingMat);
-      g.add(ring);
+      // Faceted hexagonal mineral lance with orbiting crystal prisms (cyan or crimson-fire hybrid)
+      const isCrimson = S.marsPhase === 2 && Math.abs(angleOffset) > 0.1;
+      const shardMat = isCrimson ? crystalCrimsonMat : crystalShardMat;
+      const rimMat = isCrimson ? fireRingMat : iceRingMat;
+      const lance = new THREE.Mesh(crystalShardGeo, shardMat);
+      lance.scale.set(1.2, 1.2, 1.22);
+      g.add(lance);
+      const orbit = new THREE.Group();
+      orbit.userData.spinZ = 8;
+      for (let k = 0; k < 3; k++) {
+        const ang = (k * Math.PI * 2) / 3;
+        const p = new THREE.Mesh(crystalShardGeo, shardMat);
+        p.scale.set(0.45, 0.45, 0.48);
+        p.position.set(Math.cos(ang) * 0.48, Math.sin(ang) * 0.48, -0.18);
+        orbit.add(p);
+      }
+      const ring = new THREE.Mesh(iceRingGeo, rimMat);
+      ring.scale.setScalar(1.3);
+      ring.position.z = -0.15;
+      orbit.add(ring);
+      g.add(orbit);
     } else {
+      // Yami's Dark Cloaked Dimension Slash: massive void crescent + crackling violet-magenta edges
       const arc = new THREE.Mesh(darkWaveGeo, darkWaveMat);
       arc.rotation.x = Math.PI / 2;
       arc.rotation.z = Math.PI * 0.075;
+      arc.scale.set(1.22, 1.22, 1.15);
       g.add(arc);
+      const outerArc = new THREE.Mesh(
+        darkWaveGeo,
+        new THREE.MeshBasicMaterial({
+          color: 0xe26eff,
+          transparent: true,
+          opacity: 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        }),
+      );
+      outerArc.rotation.x = Math.PI / 2;
+      outerArc.rotation.z = Math.PI * 0.075;
+      outerArc.scale.set(1.32, 1.32, 0.65);
+      g.add(outerArc);
       const inner = new THREE.Mesh(darkWaveGeo, darkCoreMat);
       inner.rotation.x = Math.PI / 2;
       inner.rotation.z = Math.PI * 0.075;
-      inner.scale.setScalar(0.84);
+      inner.scale.setScalar(0.98);
       g.add(inner);
+      // Trailing jagged dark-matter shards along crescent horns
+      ([-1, 1] as const).forEach((s) => {
+        const wisp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.85, 4), darkWaveMat);
+        wisp.rotation.x = -Math.PI / 2;
+        wisp.position.set(s * 1.1, 0, -0.55);
+        g.add(wisp);
+      });
     }
 
     const sx = S.E.z;
@@ -2326,7 +2578,8 @@ export function createAstaGame(
 
   // Damage & Parry callbacks
   const hurtAsta = (shouldWrap = false) => {
-    S.A.hp = Math.max(S.A.hp - 14, S.phase === 1 ? 24 : 0);
+    progression.recordHit();
+    S.A.hp = Math.max(S.A.hp - progression.getPerks().hurtDmg, S.phase === 1 ? 24 : 0);
     if (S.A.hp <= 0) {
       S.A.hp = 30;
       showHint('Not yet! Get back up and keep swinging!');
@@ -2358,7 +2611,7 @@ export function createAstaGame(
   const gainAntiMagic = (amt: number) => {
     if (!S.sword) return;
     const prev = S.antiMagic;
-    const mult = demonDwellerUnlocked && equippedSword === 'dweller' ? 1.4 : 1;
+    const mult = (demonDwellerUnlocked && equippedSword === 'dweller' ? 1.4 : 1) * progression.getPerks().antiGain;
     S.antiMagic = clamp(S.antiMagic + amt * mult, 0, 100);
     if (prev < 100 && S.antiMagic >= 100 && S.surgeTimer <= 0) {
       sound.sfx(660, 0.2, 'triangle', 0.08);
@@ -2378,13 +2631,34 @@ export function createAstaGame(
     const arc = new THREE.Mesh(antiMagicWaveGeo, antiMagicWaveMat);
     arc.rotation.x = Math.PI / 2;
     arc.rotation.z = Math.PI * 0.04;
-    if (surgeBoost) arc.scale.setScalar(1.28);
+    if (surgeBoost) arc.scale.setScalar(1.32);
     g.add(arc);
+    const goldEdge = new THREE.Mesh(
+      antiMagicWaveGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xffd166,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      }),
+    );
+    goldEdge.rotation.x = Math.PI / 2;
+    goldEdge.rotation.z = Math.PI * 0.04;
+    goldEdge.scale.set(surgeBoost ? 1.42 : 1.08, surgeBoost ? 1.42 : 1.08, 0.48);
+    g.add(goldEdge);
     const core = new THREE.Mesh(antiMagicWaveGeo, antiMagicCoreMat);
     core.rotation.x = Math.PI / 2;
     core.rotation.z = Math.PI * 0.04;
-    core.scale.setScalar(surgeBoost ? 1.12 : 0.86);
+    core.scale.setScalar(surgeBoost ? 1.15 : 0.88);
     g.add(core);
+    // Twin sweeping trailing energy horns along outer slash tips
+    ([-1, 1] as const).forEach((s) => {
+      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.14, surgeBoost ? 1.25 : 0.9, 4), antiMagicWaveMat);
+      horn.rotation.x = -Math.PI / 2;
+      horn.position.set(s * (surgeBoost ? 1.85 : 1.42), 0, -0.58);
+      g.add(horn);
+    });
     const sx = S.A.z;
     const sz = -S.A.x;
     let aimAngle: number;
@@ -2468,18 +2742,18 @@ export function createAstaGame(
     const surgeMult = S.surgeTimer > 0 ? 1.38 : 1;
     const hitX = S.drillMode === 'noelleBubble' ? CNoelle.root.position.x : S.E.z;
     const hitZ = S.drillMode === 'noelleBubble' ? CNoelle.root.position.z : -S.E.x;
-    let dmg = 14;
+    let dmg = 9;
     if (isWave) {
-      dmg = S.drillMode === 'noelleBubble' ? 42 : 22;
-    } else if (S.drillMode === 'yuno') dmg = 22;
-    else if (S.drillMode === 'yami') dmg = 28;
-    else if (S.drillMode === 'magna') dmg = 24;
-    else if (S.drillMode === 'noelleBubble') dmg = 18;
-    else if (S.drillMode === 'heath') dmg = S.heathPhase === 2 ? 15 : 18;
-    else if (S.drillMode === 'lotus') dmg = 24;
-    else if (S.drillMode === 'mars') dmg = S.demonDwellerAwakened ? 20 : 16;
-    else if (S.phase === 2) dmg = 14;
-    else dmg = 15;
+      dmg = S.drillMode === 'noelleBubble' ? 18 : 11;
+    } else if (S.drillMode === 'yuno') dmg = 10;
+    else if (S.drillMode === 'yami') dmg = 11;
+    else if (S.drillMode === 'magna') dmg = 10;
+    else if (S.drillMode === 'noelleBubble') dmg = 12;
+    else if (S.drillMode === 'heath') dmg = S.heathPhase === 2 ? 7.5 : 9;
+    else if (S.drillMode === 'lotus') dmg = 10;
+    else if (S.drillMode === 'mars') dmg = S.demonDwellerAwakened ? 9 : 7.5;
+    else if (S.phase === 2) dmg = 9;
+    else dmg = 8;
 
     if (S.E.visible && S.E.st !== 'down') {
       S.E.hp = Math.max(0, S.E.hp - dmg * surgeMult * S.dmgMult);
@@ -2504,6 +2778,7 @@ export function createAstaGame(
   };
 
   const handleNullifyBySlash = (x: number, y: number, z: number) => {
+    progression.record('nullified');
     addHitStreak(12);
     spawnRing(x, y, z, 0xff8098);
     spawnBurst(x, y, z, 0xa8ecff, 28);
@@ -2514,6 +2789,8 @@ export function createAstaGame(
   };
 
   const handleNullifyByBlock = (x: number, y: number, z: number, perfectParry: boolean) => {
+    progression.record('nullified');
+    if (perfectParry) progression.record('perfectParries');
     if (!perfectParry) {
       S.A.guardStamina = Math.max(0, S.A.guardStamina - 18);
     }
@@ -2530,9 +2807,9 @@ export function createAstaGame(
   };
 
   const hitEnemy = (bonusMult = 1) => {
-    const surgeMult = S.surgeTimer > 0 ? 1.4 : 1;
-    const swordDmgMult = demonDwellerUnlocked && equippedSword === 'dweller' ? 1.0 : 1.15;
-    const baseDmg = [10, 11, 18][S.A.combo] * S.dmgMult * surgeMult * swordDmgMult * bonusMult;
+    const surgeMult = S.surgeTimer > 0 ? 1.32 : 1;
+    const swordDmgMult = demonDwellerUnlocked && equippedSword === 'dweller' ? 0.95 : 1.05;
+    const baseDmg = [6, 7, 11][S.A.combo] * S.dmgMult * surgeMult * swordDmgMult * bonusMult * progression.getPerks().dmgMult;
     S.E.hp = Math.max(0, S.E.hp - baseDmg);
     S.E.st = 'hurt';
     S.E.t = 0;
@@ -3504,6 +3781,7 @@ export function createAstaGame(
   const lt = () => Boolean(K.arrowleft || K.a);
 
   const performSwordBreakFree = () => {
+    progression.record('cleaveBreaks');
     const ax = S.A.z;
     const az = -S.A.x;
     S.bindTimer = 0;
@@ -3599,7 +3877,16 @@ export function createAstaGame(
       return;
     }
     S.antiMagic = Math.max(0, S.antiMagic - waveCost);
-    S.waveCd = isDweller ? 0.9 : 1.15;
+    S.waveCd = (isDweller ? 0.9 : 1.15) * progression.getPerks().waveCdMult;
+    progression.record('waves');
+    if (progression.getPerks().twinWave) {
+      window.setTimeout(() => {
+        if (!S.started || S.lock || paused) return;
+        spawnAntiMagicWave(false);
+        spawnRing(S.A.z, 1.0, -S.A.x, 0xff2a4d);
+        showSpellShout('Asta', 'Anti-Magic', 'Twin Wave: Echoing Black Slash!', '#c81e36', true);
+      }, 170);
+    }
     S.A.combo = 2;
     S.A.lastSlash = S.t;
     S.A.st = 'slash';
@@ -3628,7 +3915,8 @@ export function createAstaGame(
       performSwordBreakFree();
       return;
     }
-    S.dashStrikeCd = 2.0;
+    S.dashStrikeCd = progression.getPerks().dashCd;
+    progression.record('dashes');
     S.dashStrikeTimer = 0.24;
     S.dashStrikeHit = false;
     S.A.st = 'slash';
@@ -4060,6 +4348,7 @@ export function createAstaGame(
     ch4Cast.forEach((c) => (c.root.visible = false));
     world.spatialPortal.visible = false;
     world.seaDragonDome.visible = false;
+    world.heathIceSpireGroup.visible = false;
     world.marsCrystalSpikes.visible = false;
     world.dungeonVaultSword.visible = false;
     world.setBullsExterior(false);
@@ -4164,7 +4453,9 @@ export function createAstaGame(
     await walkRigTo(Lily, 0.55, 3.6, 1.35, 1.85, 480, 0);
     S.A.st = 'idle';
     await beat('duo', 'Yuno', 'She’s a sister of the church, idiot. And you don’t even have mana.');
-    await beat('church', 'Father Orsi', 'Both of you are fifteen today. Hurry to the Grimoire Tower before the ceremony begins!');
+    await beat('church', 'Nash', 'Face it, Asta! You’re fifteen and you still can’t cast a single spark. How are you gonna beat the nobles?');
+    await beat('church', 'Sister Lily', 'Now, Nash—be kind. Asta works harder than anyone in Hage Village. I believe in both of you.');
+    await beat('church', 'Father Orsi', 'Fifteen years ago, you two were left on this church doorstep on the very same night. Hurry to the Grimoire Tower before the ceremony begins!');
 
     // Transition INSIDE the Grimoire Tower Hall (Anime Ep. 1 Ceremony)
     assertRun(runId);
@@ -4205,13 +4496,50 @@ export function createAstaGame(
     spawnBurst(3.0, 2.0, -10.3, 0x9fe8b0, 36);
     spawnRing(3.0, 2.0, -10.3, 0xffe066);
     sound.sfx(440, 0.35, 'triangle', 0.08);
-    await beat('yunoF', 'Tower Master', 'A Four-Leaf Clover Grimoire! The same mark of legend the First Wizard King carried!');
+    await beat('yunoF', 'Tower Master', 'A Four-Leaf Clover Grimoire! Three leaves hold faith, hope, and love—and within the fourth dwells good luck! The same legend the First Wizard King carried!');
     ceremonyGroup.visible = false;
     yunoFourLeafGrim.visible = false;
 
     await beat('faceAsta', 'Tower Master', 'Asta... Not a single grimoire answered your call. Try again next year.');
     await beat('faceAsta', 'Crowd', 'Ha ha ha! Not a drop of mana, and not even a grimoire!');
     await beat('faceAsta', 'Asta', 'Don’t laugh! I’m not giving up! I’ll become the Wizard King anyway!');
+    await beat('yunoF', 'Yuno', 'Ignore them, Asta. You said it yourself—we’re rivals. I’ll be waiting.');
+
+    // Canon Ep. 1 beat: Asta leaves to train on his own, then hears chains crashing & Yuno's voice from behind the tower!
+    assertRun(runId);
+    TowerMaster.root.visible = false;
+    CY.root.visible = false;
+    applySceneAtmosphere('hage', 'church');
+    S.sceneLabel = 'Hage Village · Training Outskirts';
+    S.A.x = -2.2;
+    S.A.z = 0.0;
+    S.A.ry = 0.25;
+    S.A.st = 'idle';
+    S.sword = false;
+    triggerFlash('#fff7e6');
+    setShot('church');
+    await cap('Later that afternoon…', 1800);
+    S.A.st = 'kneel';
+    await beat('church', 'Asta', 'Nine hundred ninety-eight… nine hundred ninety-nine… ONE THOUSAND!!');
+    S.A.st = 'idle';
+    await beat('faceAsta', 'Asta', 'Even if no grimoire picked me… even if they all laugh… I’m NOT quitting!! I’ll build muscle until I can take on anybody!!');
+    // Sharp metallic chain echo from behind the Grimoire Tower interrupts his training!
+    sound.sfxSwordClang(false);
+    sound.sfx(120, 0.36, 'sawtooth', 0.08);
+    S.shake = 0.22;
+    spawnRing(0.8, 1.35, -0.4, 0x9d63d4);
+    await sleep(380);
+    await beat('faceAsta', 'Asta', 'Whoa—what was that crashing sound?! Wait… was that YUNO yelling behind the Grimoire Tower?!');
+    S.A.st = 'run';
+    S.A.ry = Math.PI;
+    await beat('church', 'Asta', 'Hang on, Yuno!! I’m coming!!');
+    await tween(650, (k) => {
+      S.A.x = lerp(-2.2, 4.8, ease(k));
+    });
+    S.A.st = 'idle';
+    S.A.x = -5;
+    S.A.z = 0;
+    CY.root.visible = true;
 
     // Transition outside behind the Grimoire Tower for Revchi's ambush!
     assertRun(runId);
@@ -4226,7 +4554,8 @@ export function createAstaGame(
     await cap('Later, behind the Grimoire Tower', 2100);
 
     setShot('faceRev');
-    await say('Revchi', 'A magicless brat? Hand over that four-leaf grimoire and crawl home.', 2700);
+    await say('Revchi', 'A magicless brat? I was kicked out of the Purple Orcas for less than this—hand over that four-leaf grimoire and crawl home.', 3100);
+    await say('Revchi', 'In this kingdom, mana is everything. Nobles sit on silk while orphans like you rot in the Forsaken Realm!', 3100);
     setShot('faceAsta');
     await sleep(850);
 
@@ -4313,6 +4642,7 @@ export function createAstaGame(
     scriptedRigs.delete(Thief);
 
     await beat('fbYuno', 'Young Yuno', 'Asta... I will stop crying. I will get stronger too.');
+    await beat('fbAsta', 'Young Asta', 'Even if I have no magic, I’ll protect everyone at the church! Just watch!');
     await beat('fbAsta', 'Young Asta', 'Then let us compete. Whoever becomes the Wizard King first wins!');
 
     // Restore present-day alleyway state seamlessly
@@ -4365,6 +4695,7 @@ export function createAstaGame(
 
     setShot('faceRev');
     await say('Revchi', 'A five-leaf clover?! What is that massive black sword?!', 2400);
+    await say('Revchi', 'No… the legends say faith, hope, and love dwell in the first three leaves… good luck in the fourth… and within the fifth—resides a devil!', 3200);
 
     setCine(false);
     setShot('follow', false);
@@ -4373,7 +4704,32 @@ export function createAstaGame(
     S.chainCd = 1.1;
     showHint('Enter / Click slashes & cuts chains! Hold F / Right-Click to Block & Parry with your sword!');
 
+    await until(() => S.E.hp <= 52);
+
+    // Mid-fight Anime Beat: Revchi loses his cool & Asta roars his vow!
+    S.lock = true;
+    chainSys.clearAll();
+    S.bindTimer = 0;
+    setCine(true);
+    spawnRing(S.E.z, 1.35, -S.E.x, 0x9d63d4);
+    spawnBurst(S.E.z, 1.5, -S.E.x, 0x9d63d4, 34);
+    sound.sfx(140, 0.25, 'sawtooth', 0.08);
+    await beat('faceRev', 'Revchi', 'Insolent little brat!! You have zero mana—why won’t my chains break you?! Dance of Iron Snakes—FULL OUTPUT!!');
+    spawnRing(S.A.z, 1.2, -S.A.x, 0xff2a4d);
+    spawnBurst(S.A.z, 1.35, -S.A.x, 0xff5a7a, 36);
+    sound.sfxSwordClang(true);
+    triggerFlash('#ffdce4');
+    await beat('faceAsta', 'Asta', 'I’m not giving up! Even without magic—MY MAGIC IS NEVER GIVING UP!!');
+    S.A.hp = Math.min(100, S.A.hp + 20);
+    S.lock = false;
+    S.chainCd = 0.7;
+    setCine(false);
+    setShot('follow', false);
+    showHint('Revchi is enraged! Cleave his final chain barrage and finish him!');
+
     await until(() => S.E.hp <= 0);
+
+    progression.recordFightWon();
     S.lock = true;
     chainSys.clearAll();
     S.bindTimer = 0;
@@ -4419,6 +4775,7 @@ export function createAstaGame(
     await say('Asta', 'I’m going to be the Wizard King!', 2300);
     await say('Yuno', 'No. I am.', 1900);
     await beat('yunoF', 'Yuno', 'And Asta… keep holding onto that strange grimoire. Something about it isn’t ordinary.');
+    await beat('yunoF', 'Yuno', 'And don’t forget our promise—we’re going to make Father Orsi, Sister Lily, and everyone in Hage proud.');
     await beat('victory', 'Asta', 'Come on, Yuno. Six months from now, we take the Magic Knights Exam!');
     await cap('They bump fists and vow to claim the Wizard King’s crown', 2800);
     await sleep(900);
@@ -4520,7 +4877,7 @@ export function createAstaGame(
     S.drillMode = 'yuno';
     S.drillCd = 0.5;
     S.phase = 2;
-    S.dmgMult = 3.5;
+    S.dmgMult = 1.15;
     S.E.name = 'YUNO GRINBERRYALL';
     S.E.title = 'Wind Magic Drill';
     S.E.hp = 100;
@@ -4533,7 +4890,27 @@ export function createAstaGame(
     setShot('follow', false);
     showHint('Slash (Enter / Click) or Block (F / R-Click) Yuno’s Wind Orbs—or rush in to strike!');
 
+    await until(() => S.E.hp <= 52);
+
+    S.drillMode = 'none';
+    magicBolts.forEach((b) => scene.remove(b.mesh));
+    magicBolts.length = 0;
+    S.lock = true;
+    setCine(true);
+    spawnRing(S.E.z, 1.35, -S.E.x, 0x4ce6a6);
+    sound.sfx(420, 0.22, 'triangle', 0.07);
+    await beat('duo', 'Yuno', 'Not bad, Asta. You’re reading my wind faster than I expected… Now try handling a real gale!');
+    await beat('asta2', 'Asta', 'Heh! I’ve been waiting for you to get serious, Yuno! Bring it on!');
+    S.drillMode = 'yuno';
+    S.drillCd = 0.45;
+    S.lock = false;
+    setCine(false);
+    setShot('follow', false);
+    showHint('Yuno steps up the pace! Reflect his Wind Blades back at him!');
+
     await until(() => S.E.hp <= 0);
+
+    progression.recordFightWon();
     S.drillMode = 'none';
     magicBolts.forEach((b) => scene.remove(b.mesh));
     magicBolts.length = 0;
@@ -4547,6 +4924,7 @@ export function createAstaGame(
     spawnBurst(0, 1.4, -2, 0x72f2b0, 32);
     sound.sfxDispel();
     await beat('duo', 'Yuno', 'Tch... You actually cut straight through my wind spheres. Don’t get cocky.');
+    await beat('church', 'Nash', 'W-Whoa… he sliced Yuno’s magic clean in half! Maybe you really aren’t normal, Asta.');
 
     // Farewell dinner INSIDE the Hage Church around the feast table
     assertRun(runId);
@@ -4575,8 +4953,10 @@ export function createAstaGame(
     setShot('dinner');
     await cap('The farewell dinner at the church', 2400);
     await beat('dinnerFamily', 'Father Orsi', 'Eat well, both of you. Asta... I worry about you facing nobles without any mana.');
+    await beat('dinnerFamily', 'Father Orsi', 'More roasted nomotatoes! Look at you two—barely fit through the church doors anymore! *sniff*');
     await beat('dinner', 'Nash', 'Orphans and peasants never beat nobles. You will get crushed.');
     await beat('dinnerBoys', 'Asta', 'Where you are born does not decide how far you go. Watch me.');
+    await beat('dinner', 'Nash', '…Just don’t go losing on the first day, you idiots. Come back with a squad robe!');
 
     // Step back outside the church for Sister Lily's send-off
     assertRun(runId);
@@ -4601,6 +4981,7 @@ export function createAstaGame(
     triggerFlash('#ffffff');
     await cap('The farewell outside the church', 2000);
     await beat('send', 'Sister Lily', 'Be careful, you two. This home will always be here for you.');
+    await beat('asta2', 'Asta', 'Look up at that giant demon skull, Yuno! That’s where the First Wizard King stood—one day I’m coming back wearing that cloak!');
     await cap('They set off for the Royal Capital', 2000);
 
     // Cinematic Wilderness Road (Asta running hard along the road + Yuno flying with Wind Magic!)
@@ -4677,6 +5058,7 @@ export function createAstaGame(
     await beat('camp', 'Yuno', 'You’ve swung that giant sword a thousand times since dusk. Sit down.');
     S.A.st = 'idle';
     await beat('camp', 'Asta', 'Not until I hit ten thousand! Tomorrow we see the Royal Capital!');
+    await beat('camp', 'Yuno', '…Remember the promise under the snow. Neither of us is losing to a noble tomorrow.');
 
     // Royal Capital -> Arrival Cutscene + Free-Roam Exploration with Directions to the Colosseum!
     assertRun(runId);
@@ -4736,6 +5118,7 @@ export function createAstaGame(
     await cap('Anti-Birds gather around the examinees', 2000);
     await beat('antiBirds', 'Applicant', 'Look! Not a single Anti-Bird landed on that tall guy... while that short kid is swarmed by them!');
     await beat('antiBirds', 'Asta', 'Hey!! Stop pecking my head!! Wait—why won’t this little black one get off?!');
+    await beat('yunoF', 'Yuno', 'They flock to people with no mana. No wonder you look like a moving birdcage.');
 
     // Yami grabs Asta's head (Anime Ep. 4)
     antiBirdGroup.visible = false;
@@ -4876,16 +5259,39 @@ export function createAstaGame(
     setShot('follow', false);
     S.phase = 2;
     S.lock = false;
-    S.dmgMult = 12;
-    S.lizardSpeed = c === 1 ? 0.8 : 1.0;
+    S.dmgMult = 1.15;
+    S.lizardSpeed = c === 1 ? 0.82 : 0.96;
     S.lizardsOn = true;
-    S.lizardCd = 0.6;
+    S.lizardCd = 0.65;
     bronzeSphere.position.set(S.E.z, 1.4, -S.E.x);
     bronzeSphere.visible = true;
     S.E.castTime = S.t;
     showHint('Slash (Enter / Click) or Block (F / Right-Click) Sekke’s bronze attacks, then shatter his sphere!');
 
+    await until(() => S.E.hp <= 52);
+
+    // Mid-fight Anime Beat: Sekke panics when Asta shrugs off his bronze magic!
+    S.lock = true;
+    S.lizardsOn = false;
+    magicBolts.forEach((b) => scene.remove(b.mesh));
+    magicBolts.length = 0;
+    setCine(true);
+    spawnRing(S.E.z, 1.3, -S.E.x, 0xc9833d);
+    sound.sfx(230, 0.24, 'sawtooth', 0.075);
+    await beat('duel', 'Sekke', 'W-What the—?! That rusty hunk of metal just chewed straight through my flawless defense?! B-Bah-ha… stop messing around, peasant!');
+    await beat('asta2', 'Asta', 'I’m not gonna be a stepping stone for anybody! Here comes everything I trained for!!');
+    S.E.title = 'Bronze Magic · Panicked';
+    S.lizardSpeed = c === 1 ? 0.96 : 1.14;
+    S.lizardsOn = true;
+    S.lizardCd = 0.55;
+    S.lock = false;
+    setCine(false);
+    setShot('follow', false);
+    showHint('Sekke is panicking! Cut through his Magnum Cannonball volley and win the match!');
+
     await until(() => S.E.hp <= 0);
+
+    progression.recordFightWon();
     S.lizardsOn = false;
     lizards.forEach((l) => scene.remove(l.group));
     lizards.length = 0;
@@ -4927,26 +5333,45 @@ export function createAstaGame(
     await beat('side', 'Salim', 'A peasant from the Forsaken Realm? Let House Hapshass teach you your place!');
     S.salimCastTime = S.t;
     CS.armR.rotation.x = -1.6;
-    spawnBurst(-2.6, 1.6, -1, 0xb070ff, 30);
-    await sleep(1300);
+    spawnRing(-2.6, 1.5, -1, 0xb070ff);
+    spawnBurst(-2.6, 1.6, -1, 0xb070ff, 34);
+    sound.sfx(280, 0.25, 'sawtooth', 0.08);
+    await sleep(1100);
 
+    // Clash 1: Yuno brushes aside Salim's opening volley effortlessly
+    spawnRing(1.2, 1.4, -1, 0x72f2b0);
+    spawnBurst(0.2, 1.4, -1, 0xb070ff, 36);
+    sound.sfxDispel();
+    S.shake = 0.28;
+    await beat('side', 'Salim', 'What?! My noble magic dispersed like dust?! Impossible—take THIS!!');
+    S.salimCastTime = S.t;
+    spawnRing(-2.6, 1.5, -1, 0xc880ff);
+    spawnBurst(-2.6, 1.6, -1, 0xc880ff, 44);
+    sound.sfx(240, 0.28, 'sawtooth', 0.09);
+    await sleep(900);
+
+    // Yuno unleashes Towering Tornado!
+    showSpellShout('Yuno', 'Wind Creation Magic', 'Towering Tornado!', '#4ce6a6');
     S.yunoCastTime = S.t;
     CY.armR.rotation.x = -1.6;
-    await sleep(800);
+    await sleep(950);
     triggerFlash('#ffffff');
     spawnRing(2.6, 1.2, -1, 0x9fe8b0);
-    spawnRing(0, 1.4, -1, 0x7fe8ff);
-    spawnBurst(0, 1.5, -1, 0x9fe8b0, 60);
-    sound.sfx(300, 0.3, 'sawtooth', 0.1);
-    S.shake = 0.55;
-    await tween(900, (k) => {
-      CS.root.position.x = lerp(-2.6, -11, ease(k));
-      CS.root.position.y = Math.sin(k * 3.14) * 2.2;
-      CS.root.rotation.z = k * 2.5;
+    spawnRing(1.2, 1.5, -1, 0x7fe8ff);
+    spawnRing(0, 1.8, -1, 0x9fe8b0);
+    spawnBurst(0, 1.5, -1, 0x9fe8b0, 74);
+    sound.sfx(300, 0.34, 'sawtooth', 0.1);
+    S.shake = 0.62;
+    await tween(1250, (k) => {
+      CS.root.position.x = lerp(-2.6, -11.5, ease(k));
+      CS.root.position.y = Math.sin(k * 3.14) * 2.8;
+      CS.root.rotation.z = k * 3.2;
     });
     CY.armR.rotation.x = 0;
     CS.root.visible = false;
     CA.root.visible = true;
+    await beat('balc', 'William', 'Not a single scratch… even the proud nobles of House Hapshass could not stand against that gale.');
+    await beat('capF', 'Yami', 'Heh. Both of those Forsaken Realm kids are monsters. This exam just got interesting.');
     await beat(
       'asta2',
       'Asta',
@@ -4996,13 +5421,14 @@ export function createAstaGame(
     S.vowName = ['Vow', 'Defiance', 'Silence'][v];
     storyFlags.ch2_vow = ['vow', 'defiance', 'silence'][v];
     persistProgress(false);
+    await beat('yamiF', 'Yami', 'I don’t care if you’re a peasant or have zero mana. If you want to stand on my turf, surpass your limits right here, right now!');
     await beat('yamiF', 'Yami', 'All talk is cheap, kid. Survive my Dark Magic slash if you want into the Black Bulls!');
 
     // Interactive Captain Yami Dark Magic Reflex Test!
     S.drillMode = 'yami';
     S.drillCd = 0.45;
     S.phase = 4;
-    S.dmgMult = 3.0;
+    S.dmgMult = 1.2;
     S.E.name = 'YAMI SUKEHIRO';
     S.E.title = 'Dark Magic Test';
     S.E.hp = 100;
@@ -5021,7 +5447,29 @@ export function createAstaGame(
     setShot('follow', false);
     showHint('Block (F / R-Click), Slash (Enter / Click), or Dodge Yami’s Dark Magic waves!');
 
+    await until(() => S.E.hp <= 52);
+
+    // Mid-test Anime Beat: Yami turns up the pressure!
+    S.drillMode = 'none';
+    magicBolts.forEach((b) => scene.remove(b.mesh));
+    magicBolts.length = 0;
+    S.lock = true;
+    setCine(true);
+    spawnRing(S.E.z, 1.4, -S.E.x, 0x8a4cff);
+    sound.sfx(95, 0.3, 'sawtooth', 0.085);
+    await beat('yamiF', 'Yami', 'Hah! Still standing, little loudmouth? Don’t drop your sword now—I’m turning up the heat! Surpass your limits right here!');
+    await beat('asta2', 'Asta', 'I’m never dropping this sword! Come at me, Captain!!');
+    S.E.title = 'Dark Cloaked · Pressure';
+    S.drillMode = 'yami';
+    S.drillCd = 0.42;
+    S.lock = false;
+    setCine(false);
+    setShot('follow', false);
+    showHint('Yami gets serious! Reflect or dodge his Dark Cloaked Dimension Slashes!');
+
     await until(() => S.E.hp <= 0);
+
+    progression.recordFightWon();
     S.drillMode = 'none';
     magicBolts.forEach((b) => scene.remove(b.mesh));
     magicBolts.length = 0;
@@ -5190,9 +5638,11 @@ export function createAstaGame(
       CA.root.visible = true;
       CYa.root.visible = CMagna.root.visible = CNoelle.root.visible = CLuck.root.visible = CVanessa.root.visible = CFinral.root.visible = true;
       setShot('bullsWide');
-      await beat('bullsWide', 'Yami', 'Make yourself at home. Try not to break too many walls.');
+      await beat('bullsWide', 'Yami', 'This squad is a pile of misfits nobody else wanted—and that’s why we hit harder than anyone. Make yourself at home, and try not to break too many walls.');
+      await beat('bullsTable', 'Finral', 'Hiya! I’m Finral, our Spatial Magic guy. Just—please don’t wreck the front door when you leave, okay? I fix it every Tuesday.');
       await beat('bullsTable', 'Vanessa', 'Oh, cute! Another noisy kid joined the squad. Come grab a seat by the fire.');
       await beat('bullsTable', 'Luck', 'Hey, hey! You look strong—do you wanna fight me right now?!');
+      await beat('noelleF', 'Noelle', 'Hmph. Another commoner? Don’t expect royalty like me to waste time babysitting you.');
       await beat('magnaF', 'Magna', 'Back off, Luck! I’m his senior! If you want to wear that robe, pass MY baptism—outside!');
 
       // Brief playable Great Hall roam — walk around & chat with squadmates before stepping outside!
@@ -5278,7 +5728,30 @@ export function createAstaGame(
       setShot('follow', false);
       showHint('Slash (Enter / Click) or Block (F / R-Click) Magna’s Fireballs!');
 
+      await until(() => S.E.hp <= 52);
+
+      // Mid-baptism Anime Beat: Magna grins & busts out Vanishing Fireballs!
+      S.drillMode = 'none';
+      magicBolts.forEach((b) => scene.remove(b.mesh));
+      magicBolts.length = 0;
+      S.lock = true;
+      setCine(true);
+      spawnRing(S.E.z, 1.35, -S.E.x, 0xff6b35);
+      spawnBurst(S.E.z, 1.45, -S.E.x, 0xffaa44, 34);
+      sound.sfx(220, 0.22, 'sawtooth', 0.08);
+      await beat('magnaF', 'Magna', 'OH! You’ve got guts, shrimp! Time to kick this baptism into overdrive—try dodging my Vanishing Fireball Barrage!!');
+      await beat('bullsExtWide', 'Luck', 'Hehe! He’s actually pushing Magna back! Let me fight him next!');
+      S.E.title = 'Flame Magic · Full Throttle';
+      S.drillMode = 'magna';
+      S.drillCd = 0.48;
+      S.lock = false;
+      setCine(false);
+      setShot('follow', false);
+      showHint('Magna fires blazing barrages! Cleave his flames back at him!');
+
       await until(() => S.E.hp <= 0);
+
+      progression.recordFightWon();
       S.drillMode = 'none';
       chainSys.clearAll();
       magicBolts.forEach((b) => scene.remove(b.mesh));
@@ -5292,8 +5765,8 @@ export function createAstaGame(
       CMagna.root.rotation.y = -1.5;
       spawnBurst(0, 1.4, 0, 0xff8a32, 34);
       sound.sfxSwordClang(true);
-      await beat('magnaF', 'Magna', 'Whoa—you cleaved my Exploding Fireball clean in two! You’re a real man, Asta!');
-      await beat('bullsExtWide', 'Yami', 'Nice work, meathead. Oh—and you’re on boar-hunting duty at Saussy Village.');
+      await beat('magnaF', 'Magna', 'Whoa—you cleaved my Exploding Fireball clean in two! I’m from a tiny village too, kid—if we work our butts off, nobody can look down on us! You’re a real man, Asta!');
+      await beat('bullsExtWide', 'Yami', 'Nice work, meathead. Oh—and you’re on boar-hunting duty at Saussy Village. Take the new kids with you.');
 
       // Noelle Silva trapped INSIDE a massive swirling Water Magic Bubble OUTSIDE the base!
       CNoelle.root.position.set(0, 0.36, -1.8);
@@ -5331,6 +5804,8 @@ export function createAstaGame(
       showHint('Run up to Noelle’s Water Bubble and SLASH (Enter / Click) to cut her free!');
 
       await until(() => S.E.hp <= 0);
+
+      progression.recordFightWon();
       S.drillMode = 'none';
       magicBolts.forEach((b) => scene.remove(b.mesh));
       magicBolts.length = 0;
@@ -5349,6 +5824,7 @@ export function createAstaGame(
       setCine(true);
       await sleep(450);
       await beat('noelleF', 'Noelle', 'Y-You saved me… I mean, it’s not like I needed your help, Bakasta!');
+      await beat('noelleF', 'Noelle', '…Wait. You didn’t laugh at me for losing control. Even my own siblings couldn’t stand looking at me…');
 
       // Finral opens the Spatial Magic Portal right outside the Black Bulls doors!
       world.spatialPortal.visible = true;
@@ -5357,13 +5833,15 @@ export function createAstaGame(
       await beat('portalF', 'Finral', 'Spatial Magic ready! Step through—Saussy Village is right on the other side.');
       await sleep(600);
 
-      // ========== ACT 2: SAUSSY VILLAGE & HEATH GRICE ==========
+      // ========== ACT 2: SAUSSY VILLAGE & HEATH GRICE (3-STAGE ANIME SHOWDOWN) ==========
       S.sceneName = 'saussy';
       S.sceneLabel = 'Saussy Village · Ice Mist';
       S.saussyMistCleared = false;
       S.heathPhase = 1;
       world.spatialPortal.visible = false;
       world.seaDragonDome.visible = false;
+      world.saussyMistGroup.visible = true;
+      world.heathIceSpireGroup.visible = true;
       CYa.root.visible = CLuck.root.visible = CVanessa.root.visible = CFinral.root.visible = false;
 
       CMagna.root.visible = true;
@@ -5388,9 +5866,12 @@ export function createAstaGame(
       applySceneAtmosphere('saussy');
 
       setShot('saussyWide');
-      await cap('Act 2: The Mist of Saussy Village', 2800);
-      await beat('saussyWide', 'Magna', 'Hey—why is the whole village frozen solid in thick mist?!');
-      await beat('heathF', 'Heath Grice', 'Ignorant beasts… your lives hold zero value. Prepare to vanish inside my Ice Magic.');
+      await cap('Act 2: The Mist of Saussy Village', 3000);
+      await beat('saussyWide', 'Magna', 'Hey—why is the whole village frozen solid in thick mist?! Old Chief Seihi promised me roasted boars… hang on, I smell blood and ice!');
+      await beat('domeF', 'Villager', 'P-Please… Magic Knights! Strange men burst through the forest in freezing fog—Chief Seihi stood in front of us to buy time!');
+      await beat('heathF', 'Heath Grice', 'Ignorant beasts… your lives hold zero value. It is precisely 4:12 PM—we have forty seconds remaining before my Ice Magic erases this village.');
+      await beat('magnaF', 'Magna', 'Shut your mouth, you creep! I’m from a tiny village too—nobody gets to treat Saussy like garbage!!');
+      await beat('heathF', 'Heath Grice', 'Ten seconds wasted on barking dogs. Ice Magic: Mist Needle Formation.');
 
       const hChoice = await presentChoice(
         'Heath Grice corners the villagers!',
@@ -5404,7 +5885,7 @@ export function createAstaGame(
       const heathChoiceLabel = ['Shielded Villagers', 'Rushed Through Mist', 'Inspired Noelle'][hChoice];
       storyFlags.ch3_heath = ['shield', 'rush', 'team'][hChoice];
       persistProgress(false);
-      S.dmgMult = hChoice === 1 ? 1.45 : 1.25;
+      S.dmgMult = hChoice === 1 ? 1.25 : 1.1;
       await beat(
         'heathF',
         'Asta',
@@ -5415,10 +5896,10 @@ export function createAstaGame(
         ][hChoice],
       );
 
-      // Phase 1: Heath Grice Ice Lance Duel (PURE Ice Magic — zero chains!)
+      // Stage 1: Heath Grice Ice Lance Duel (100% -> 68% HP)
       chainSys.clearAll();
       S.drillMode = 'heath';
-      S.drillCd = 0.5;
+      S.drillCd = 0.52;
       S.phase = 6;
       S.E.name = 'HEATH GRICE';
       S.E.title = 'Ice Magic · Mist';
@@ -5434,60 +5915,112 @@ export function createAstaGame(
       S.lock = false;
       setCine(false);
       setShot('follow', false);
-      showHint('Cleave (Enter / Click) or Parry (F / R-Click) Heath’s Ice Lances!');
+      showHint('Stage 1 · Cleave (Enter / Click) or Parry (F / R-Click) Heath’s Ice Lances!');
 
-      await until(() => S.E.hp <= 52);
+      await until(() => S.E.hp <= 68);
 
-      // Mid-fight Beat: Noelle unlocks Sea Dragon's Nest!
+      // Stage 2 Anime Beat: Noelle awakens Water Creation Magic: Sea Dragon's Nest!
       S.drillMode = 'none';
       magicBolts.forEach((b) => scene.remove(b.mesh));
       magicBolts.length = 0;
       S.lock = true;
       setCine(true);
+      await beat('heathF', 'Heath Grice', 'My schedule slips by nothing. While the fool with the sword plays hero, let us dispose of the crying little girl first.');
+      spawnRing(-7.1, 1.4, -5.0, 0x9ce8ff);
+      sound.sfx(560, 0.25, 'sine', 0.08);
+      await beat('noelleF', 'Noelle', 'My brothers called me a disgrace… said my magic was wild and useless. My hands are shaking… I can’t—');
+      await beat('magnaF', 'Magna', 'HEY, NOBLE GIRL! If you’re a Black Bull, quit apologizing and protect the people right in front of you!!');
       S.noelleCastTime = S.t;
       world.seaDragonDome.visible = true;
       spawnRing(-6.4, 1.5, -5.2, 0x4fc8ff);
-      spawnBurst(-6.4, 1.8, -5.2, 0xb8f2ff, 44);
-      sound.sfx(520, 0.34, 'triangle', 0.085);
-      await beat('domeF', 'Noelle', 'Water Creation Magic… Sea Dragon’s Nest! I will protect these people!');
-      await beat('saussyWide', 'Magna', 'Whoa, Noelle pulled off a massive shield! Finish him off, Asta!');
+      spawnRing(-6.4, 0.25, -5.2, 0x9ef0ff);
+      spawnBurst(-6.4, 1.8, -5.2, 0xb8f2ff, 60);
+      triggerFlash('#e0f7ff');
+      sound.sfx(520, 0.38, 'triangle', 0.09);
+      showSpellShout('Noelle', 'Water Creation Magic', 'Sea Dragon’s Nest!', '#3bb8ff');
+      await beat('domeF', 'Noelle', 'Water Creation Magic… Sea Dragon’s Nest! I won’t run away anymore—I WILL PROTECT THESE PEOPLE!!');
+      // Magna joins in with a roaring fire blast!
+      S.magnaCastTime = S.t;
+      spawnBurst(S.E.z, 1.5, -S.E.x, 0xff7a30, 44);
+      spawnRing(S.E.z, 1.2, -S.E.x, 0xffaa44);
+      showSpellShout('Magna', 'Fire Magic', 'Exploding Fireball!', '#ff6b35');
+      sound.sfx(200, 0.26, 'sawtooth', 0.085);
+      await beat('saussyWide', 'Magna', 'YEAH!! That’s our rookie royal!! Hit him with everything, Asta—I’m covering your flank!!');
 
-      // Phase 2: Heath Grice Heavy Ice Barrage
+      // Stage 2: Heath Grice Heavy Ice Barrage (68% -> 34% HP)
       S.heathPhase = 2;
       S.drillMode = 'heath';
-      S.drillCd = 0.45;
+      S.drillCd = 0.48;
       S.E.title = 'Ice Magic · Blizzard';
       S.lock = false;
       setCine(false);
       setShot('follow', false);
-      showHint('Noelle shields the village! Shatter Heath’s triple Ice Barrage!');
+      showHint('Stage 2 · Noelle shields the village! Shatter Heath’s triple Ice Barrage!');
+
+      await until(() => S.E.hp <= 34);
+
+      // Stage 3 Anime Beat: Heath's clock breaks! Final desperate blizzard!
+      S.drillMode = 'none';
+      magicBolts.forEach((b) => scene.remove(b.mesh));
+      magicBolts.length = 0;
+      S.lock = true;
+      setCine(true);
+      S.shake = 0.52;
+      spawnRing(S.E.z, 0.3, -S.E.x, 0xaef0ff);
+      spawnBurst(S.E.z, 1.7, -S.E.x, 0xcff8ff, 56);
+      sound.sfx(640, 0.3, 'sawtooth', 0.085);
+      await beat('heathF', 'Heath Grice', 'Impossible… we are three seconds behind schedule!! Beasts and peasants should NEVER defy our master’s clock!!');
+      await beat('heathF', 'Heath Grice', 'ENDLESS ICE SPEARS—EVERYONE IN THIS VILLAGE FREEZES RIGHT NOW!!');
+      await beat('saussyWide', 'Asta', 'Magna! Noelle! Give me an opening—I’m slicing straight through his whole blizzard!!');
+      S.E.title = 'Ice Magic · Final Clockwork';
+      S.drillMode = 'heath';
+      S.drillCd = 0.44;
+      S.lock = false;
+      setCine(false);
+      setShot('follow', false);
+      showHint('Final Stage · Break through Heath’s Endless Ice Spears!');
 
       await until(() => S.E.hp <= 0);
+
+      progression.recordFightWon();
       S.drillMode = 'none';
       magicBolts.forEach((b) => scene.remove(b.mesh));
       magicBolts.length = 0;
       S.phase = 0;
       S.lock = true;
+      S.timeScale = 0.26;
+      S.shake = 0.72;
+      setCine(true);
+      setShot('finish');
+      triggerFlash('#e8f8ff');
+      spawnBurst(S.E.z, 1.6, -S.E.x, 0x9ce8ff, 72);
+      spawnRing(S.E.z, 1.2, -S.E.x, 0xffd166);
+      sound.sfxSwordClang(true);
+      await sleep(1250);
+      S.timeScale = 1;
+
+      // Iconic anime aftermath: Heath's desperate final line & self-freezing ice burst!
+      await beat('heathF', 'Heath Grice', 'Impossible… beaten by peasants… No matter. Our master’s clock is already turning… you cannot stop what comes next.');
+      spawnBurst(CHeath.root.position.x, 1.4, CHeath.root.position.z, 0xdcf6ff, 80);
+      spawnRing(CHeath.root.position.x, 0.35, CHeath.root.position.z, 0x7fe4ff);
+      sound.sfxDispel();
+      triggerFlash('#ffffff');
       S.E.visible = false;
       CHeath.root.visible = false;
-      setCine(true);
+      world.heathIceSpireGroup.visible = false;
 
-      // Victory: The ice mist clears to crisp winter sunlight!
+      // Victory: The ice mist lifts to crisp winter sunlight!
       S.saussyMistCleared = true;
       applySceneAtmosphere('saussy');
-      spawnBurst(0, 1.6, -2, 0x8ce8ff, 48);
-      spawnRing(0, 1.2, -2, 0xffd166);
-      sound.sfxSwordClang(true);
-      triggerFlash('#e8f8ff');
 
-      await beat('saussyWide', 'Villager', 'The mist… it’s gone! Thank you, Magic Knights!');
-      await beat('domeF', 'Noelle', 'I… actually protected them. That wasn’t so bad.');
+      await beat('saussyWide', 'Villager', 'The mist… it’s gone! The sky is clear again! Thank you, Magic Knights!');
+      await beat('domeF', 'Noelle', 'I… actually protected them. Chief Seihi is safe too… that wasn’t so bad.');
       await beat(
         'magnaF',
         'Magna',
         storyFlags.ch3_baptism === 'parry'
-          ? 'Hah! Same iron defense you showed me at the hideout! You’re a real Black Bull!'
-          : 'We did it! Wait till Captain Yami hears how awesome we were!',
+          ? 'Hah! Same iron defense you showed me at the hideout! And Chief Seihi owes us roasted wild boar for a week! You’re a real Black Bull!'
+          : 'We did it!! Wait till Captain Yami hears how awesome we were—now let’s eat that roasted boar!!',
       );
       await beat('saussyWide', 'Asta', 'Wait till Yuno hears we saved a whole village! We’re just getting started!');
 
@@ -5498,7 +6031,7 @@ export function createAstaGame(
           `Magna’s Exploding Fireball: Cleaved`,
           `Response to Heath Grice: ${heathChoiceLabel}`,
           'Noelle awakened Water Creation Magic: Sea Dragon’s Nest',
-          'Saussy Village mist cleared & villagers protected',
+          'Heath Grice defeated & Saussy Village mist cleared',
         ],
         canContinueChapter2: false,
         canContinueChapter3: false,
@@ -5591,8 +6124,8 @@ export function createAstaGame(
         runId,
       );
       await beat('heroLow', 'Luck', 'Ooh, ooh! Do you feel that prickly mana deeper inside? Somebody strong is waiting for us!', runId);
-      await beat('klausF', 'Klaus', 'Hmph. The Black Bulls wandered in here too? Stand back and watch how the Golden Dawn operates.', runId);
-      await beat('mimosaF', 'Mimosa', 'Oh, hello again! Stay careful—strong mana is pulsing deeper by that golden vault gate.', runId);
+      await beat('klausF', 'Klaus', 'Hmph. The Black Bulls wandered in here too? This dungeon rests right on the Diamond Kingdom border—stand back and watch how the Golden Dawn operates.', runId);
+      await beat('mimosaF', 'Mimosa', 'Oh, hello again! Cousin Noelle… I’m glad you seem so lively with your new squad! Careful—strong mana is pulsing deeper by that golden vault gate.', runId);
       await beat(
         'yunoF',
         'Yuno',
@@ -5658,7 +6191,7 @@ export function createAstaGame(
       spawnBurst(0.2, 1.5, -5.8, 0x72b898, 46);
       spawnRing(0.2, 0.25, -5.8, 0x4c6e62);
       sound.sfx(185, 0.28, 'sawtooth', 0.08);
-      await beat('bossIntroLotus', 'Lotus', 'My, my… Clover Kingdom brats already? I’m Lotus of the Diamond Kingdom. Try not to choke on my smoke.', runId);
+      await beat('bossIntroLotus', 'Lotus', 'My, my… Clover Kingdom brats already? I’m Lotus of the Diamond Kingdom. I’m just a working father trying to survive—so try not to choke on my smoke.', runId);
       await beat('noelleF', 'Noelle', 'Diamond Kingdom?! What are their mages doing inside our border dungeon?!', runId);
       await beat('klausF', 'Klaus', 'Stay sharp! His Smoke Magic hides blinding ambushes—do not let him slip behind us!', runId);
 
@@ -5685,7 +6218,30 @@ export function createAstaGame(
       setShot('follow', false);
       showHint('Cleave (Enter / Click) or Block (F / R-Click) Lotus’s Smoke Magic Orbs!');
 
+      await until(() => S.E.hp <= 52, runId);
+
+      // Mid-fight Anime Beat: Lotus widens his smoke screen!
+      S.drillMode = 'none';
+      magicBolts.forEach((b) => scene.remove(b.mesh));
+      magicBolts.length = 0;
+      S.lock = true;
+      setCine(true);
+      spawnRing(S.E.z, 1.35, -S.E.x, 0x8e6ec2);
+      spawnBurst(S.E.z, 1.45, -S.E.x, 0xa88ee0, 40);
+      sound.sfx(165, 0.28, 'sawtooth', 0.08);
+      await beat('bossIntroLotus', 'Lotus', 'Oho! A kid with zero mana cutting straight through my Fallen Smoky Prison? Guess I’ll stop holding back and bury you in smoke!', runId);
+      await beat('heroLow', 'Asta', 'Hide all you want—I’ll slice the whole smoke screen wide open!', runId);
+      S.E.title = 'Smoke Magic · Mirage';
+      S.drillMode = 'lotus';
+      S.drillCd = 0.46;
+      S.lock = false;
+      setCine(false);
+      setShot('follow', false);
+      showHint('Lotus activates his Smoke Mirage! Reflect his barrages back!');
+
       await until(() => S.E.hp <= 0, runId);
+
+      progression.recordFightWon();
       S.drillMode = 'none';
       magicBolts.forEach((b) => scene.remove(b.mesh));
       magicBolts.length = 0;
@@ -5704,11 +6260,11 @@ export function createAstaGame(
       S.timeScale = 1;
       CLotus.root.visible = false;
       sound.setCombatMode(false);
-      await beat('dungeonWide', 'Lotus', 'Heh… that black blade cuts right through my Smoke Magic? Time for this old man to bow out!', runId);
+      await beat('dungeonWide', 'Lotus', 'Heh… that black blade cuts right through my Smoke Magic? Time for this old man to bow out! Watch out for the boy inside—our kingdom broke him to make a monster.', runId);
 
       // Post-Lotus breather beat!
       await beat('mimosaF', 'Mimosa', 'Are you hurt, Asta? That counter-slash scattered every ounce of smoke!', runId);
-      await beat('yunoF', 'Yuno', 'Don’t celebrate yet. That wasn’t the strongest mana in here—look at the vault!', runId);
+      await beat('yunoF', 'Yuno', 'Don’t celebrate yet. I heard a strange wind whispering from deeper inside the vault—and a cold, crushing mana right behind it!', runId);
 
       // Scene 3: Mars of the Diamond Kingdom Awakens!
       S.sceneLabel = 'Dungeon · Treasure Vault';
@@ -5722,7 +6278,7 @@ export function createAstaGame(
       spawnBurst(0, 1.8, -6.2, 0x78eaff, 56);
       spawnRing(0, 0.25, -6.2, 0xff4c6d);
       sound.sfx(110, 0.38, 'sawtooth', 0.1);
-      await beat('bossIntroMars', 'Mars', '……Crush them all. Everything in this dungeon belongs to the Diamond Kingdom.', runId);
+      await beat('bossIntroMars', 'Mars', '……Crush them all. Weak things vanish… only the strong remain. Everything in this dungeon belongs to the Diamond Kingdom.', runId);
       await beat('klausF', 'Klaus', 'Impossible! That mana pressure… his Crystal Magic is shredding the chamber!', runId);
       await beat('noelleF', 'Noelle', 'He’s even stronger than Lotus… Asta, be careful!', runId);
 
@@ -5771,7 +6327,7 @@ export function createAstaGame(
       setShot('follow', false);
       showHint('Cleave (Enter / Click) or Parry (F / R-Click) Mars’s Crystal Lances!');
 
-      await until(() => S.E.hp <= 52, runId);
+      await until(() => S.E.hp <= 58, runId);
 
       // Mid-fight Beat: Asta discovers the DEMON-DWELLER SWORD inside the Treasure Vault!
       S.drillMode = 'none';
@@ -5804,14 +6360,44 @@ export function createAstaGame(
       // Battle 2 Phase 2: Mars Crimson Crystal Blizzard
       S.marsPhase = 2;
       S.drillMode = 'mars';
-      S.drillCd = 0.42;
+      S.drillCd = 0.44;
       S.E.title = 'Crystal & Flame Magic';
       S.lock = false;
       setCine(false);
       setShot('follow', false);
       showHint('Demon-Dweller awakened! Press V or Tab anytime to switch swords!');
 
+      await until(() => S.E.hp <= 22, runId);
+
+      // Iconic Anime Twist: Mars triggers Fire Recovery Magic: Phoenix Feathers!
+      S.drillMode = 'none';
+      magicBolts.forEach((b) => scene.remove(b.mesh));
+      magicBolts.length = 0;
+      S.lock = true;
+      setCine(true);
+      S.marsCastTime = S.t;
+      spawnRing(S.E.z, 0.35, -S.E.x, 0xff6e40);
+      spawnRing(S.E.z, 1.4, -S.E.x, 0xffd166);
+      spawnBurst(S.E.z, 1.7, -S.E.x, 0xff7a30, 64);
+      triggerFlash('#ffe6d1');
+      sound.sfx(340, 0.36, 'triangle', 0.09);
+      showSpellShout('Mars', 'Fire Recovery Magic', 'Phoenix Feathers!', '#ff7645');
+      S.E.hp = 44;
+      emitHud();
+      await beat('bossIntroMars', 'Mars', '…A second grimoire stitched into mine… Fire Recovery Magic: Phoenix Feathers. I will NOT be discarded!!', runId);
+      await beat('mimosaF', 'Mimosa', 'N-No way… his wounds just closed instantly with flame magic!!', runId);
+      await beat('yunoF', 'Yuno', 'Asta! I’ll clear the sky above him—finish it with that new blade!!', runId);
+      S.E.title = 'Phoenix & Crystal · Final';
+      S.drillMode = 'mars';
+      S.drillCd = 0.42;
+      S.lock = false;
+      setCine(false);
+      setShot('follow', false);
+      showHint('Mars revived with Phoenix Feathers! Shatter his final onslaught!');
+
       await until(() => S.E.hp <= 0, runId);
+
+      progression.recordFightWon();
       S.drillMode = 'none';
       magicBolts.forEach((b) => scene.remove(b.mesh));
       magicBolts.length = 0;
@@ -5837,13 +6423,13 @@ export function createAstaGame(
         'klausF',
         'Klaus',
         reunionChoice === 1
-          ? 'You kept your word from the very start… the Black Bulls truly saved us today.'
-          : 'The Black Bulls… they actually saved us and defeated Mars. I misjudged you completely.',
+          ? 'You kept your word from the very start… I was blind to judge commoners! You two are magnificent Magic Knights of the Clover Kingdom!'
+          : 'The Black Bulls… they actually saved us and defeated Mars. I was blind to judge commoners—you are magnificent Magic Knights!',
         runId,
       );
       await beat('mimosaF', 'Mimosa', 'Thank you, Asta! That second sword was incredible!', runId);
       await beat('noelleF', 'Noelle', 'D-Don’t get a big head just because you got lucky, Bakasta! …But well done.', runId);
-      await beat('yunoF', 'Yuno', 'Next time we meet at the Royal Capital, Asta—I’ll be even stronger.', runId);
+      await beat('yunoF', 'Yuno', 'Something ancient stirred inside that vault—a warm little breeze stayed with me. Next time we meet at the Royal Capital, Asta… I’ll be even stronger.', runId);
       await cap('Two swords. One vow. The road to the Royal Capital lies ahead…', 2900, runId);
 
       endingState = {
@@ -5918,7 +6504,7 @@ export function createAstaGame(
         showHint('Guard broken! Recover stamina or dodge!');
       }
     } else {
-      S.A.guardStamina = Math.min(100, S.A.guardStamina + 30 * dt);
+      S.A.guardStamina = Math.min(100, S.A.guardStamina + 30 * progression.getPerks().guardRegen * dt);
     }
 
     // Active Bull Thrust Dash-Strike lunge
@@ -5931,7 +6517,7 @@ export function createAstaGame(
           const dB = Math.hypot(S.A.z - CNoelle.root.position.x, -S.A.x - CNoelle.root.position.z);
           if (dB < 3.6) {
             S.dashStrikeHit = true;
-            S.E.hp = Math.max(0, S.E.hp - 42);
+            S.E.hp = Math.max(0, S.E.hp - 18);
             addHitStreak(16);
             spawnRing(CNoelle.root.position.x, 1.5, CNoelle.root.position.z, 0x72e6ff);
             spawnBurst(CNoelle.root.position.x, 1.5, CNoelle.root.position.z, 0xdcf8ff, 34);
@@ -6125,7 +6711,7 @@ export function createAstaGame(
       if (S.drillMode === 'noelleBubble' && S.E.visible) {
         const distB = Math.hypot(S.A.z - CNoelle.root.position.x, -S.A.x - CNoelle.root.position.z);
         if (distB < 3.85) {
-          S.E.hp = Math.max(0, S.E.hp - 36);
+          S.E.hp = Math.max(0, S.E.hp - 15);
           addHitStreak(14);
           S.freeze = 0.075;
           S.shake = 0.45;
@@ -6336,11 +6922,11 @@ export function createAstaGame(
       if (S.A.st === 'slash' && d < 2.6 && S.A.t > 0.06) {
         remove = true;
         handleNullifyBySlash(g.position.x, 0.7, g.position.z);
-        S.E.hp = Math.max(0, S.E.hp - 6);
+        S.E.hp = Math.max(0, S.E.hp - 4);
       } else if (S.A.st === 'block' && d < 1.45 && S.A.guardStamina > 4) {
         remove = true;
         handleNullifyByBlock(g.position.x, 0.7, g.position.z, S.A.blockTime <= 0.28);
-        S.E.hp = Math.max(0, S.E.hp - 6);
+        S.E.hp = Math.max(0, S.E.hp - 4);
       } else if (d < 0.92) {
         remove = true;
         if (S.A.st !== 'dodge') {
@@ -6364,158 +6950,27 @@ export function createAstaGame(
     if (S.drillMode !== 'none' && !S.lock) {
       S.drillCd -= wd;
       if (S.drillCd <= 0) {
-        if (S.drillMode === 'yuno') {
-          S.yunoCastTime = S.t;
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(S.E.hp <= 60 ? 3 : 2);
-          if (sp === 0) {
-            showSpellShout('Yuno', 'Wind Creation Magic', 'Towering Tornado!', '#4ce6a6');
-            spawnMagicBolt('wind', -0.18);
-            spawnMagicBolt('wind', 0.18);
-          } else if (sp === 1) {
-            showSpellShout('Yuno', 'Wind Magic', 'Crescent Kamaitachi!', '#4ce6a6');
-            spawnMagicBolt('wind', (Math.random() - 0.5) * 0.16);
-          } else {
-            showSpellShout('Yuno', 'Wind Creation Magic', 'Gale White Bow!', '#4ce6a6');
-            spawnMagicBolt('wind', -0.26);
-            spawnMagicBolt('wind', 0);
-            spawnMagicBolt('wind', 0.26);
-          }
-          sound.sfx(390, 0.18, 'triangle', 0.06);
-          S.drillCd = 1.48;
-        } else if (S.drillMode === 'magna') {
-          S.magnaCastTime = S.t;
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(S.E.hp <= 55 ? 3 : 2);
-          if (sp === 0) {
-            showSpellShout('Magna', 'Fire Magic', 'Exploding Fireball!', '#ff6b35');
-            spawnMagicBolt('fire', 0);
-          } else if (sp === 1) {
-            showSpellShout('Magna', 'Fire Magic', 'Vanishing Fireball!', '#ff6b35');
-            spawnMagicBolt('fire', (Math.random() < 0.5 ? -1 : 1) * 0.24);
-          } else {
-            showSpellShout('Magna', 'Fire Magic', 'Magnum Fireball Barrage!', '#ff6b35');
-            spawnMagicBolt('fire', -0.2);
-            spawnMagicBolt('fire', 0.2);
-          }
-          sound.sfx(210, 0.22, 'sawtooth', 0.07);
-          S.drillCd = 1.45;
-        } else if (S.drillMode === 'heath') {
-          S.heathCastTime = S.t;
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(S.heathPhase === 2 ? 3 : 2);
-          if (S.heathPhase === 2 && sp === 0) {
-            showSpellShout('Heath', 'Ice Magic', 'Freezing Mist Barrage!', '#7fe4ff');
-            spawnMagicBolt('ice', -0.26);
-            spawnMagicBolt('ice', 0);
-            spawnMagicBolt('ice', 0.26);
-            S.drillCd = 1.65;
-          } else if (sp === 1) {
-            showSpellShout('Heath', 'Ice Magic', 'Frost Fang!', '#7fe4ff');
-            spawnMagicBolt('ice', 0);
-            spawnMagicBolt('ice', (Math.random() < 0.5 ? -1 : 1) * 0.2);
-            S.drillCd = 1.48;
-          } else {
-            showSpellShout('Heath', 'Ice Magic', 'Heavenly Ice Spears!', '#7fe4ff');
-            spawnMagicBolt('ice', -0.15);
-            spawnMagicBolt('ice', 0.15);
-            S.drillCd = 1.5;
-          }
-          sound.sfx(560, 0.18, 'sine', 0.065);
-        } else if (S.drillMode === 'noelleBubble') {
-          S.noelleCastTime = S.t;
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(3);
-          if (sp === 0) {
-            showSpellShout('Noelle', 'Water Creation Magic', 'Sea Dragon’s Roar!', '#3bb8ff');
-            spawnMagicBolt('water', -0.22);
-            spawnMagicBolt('water', 0.22);
-          } else if (sp === 1) {
-            showSpellShout('Noelle', 'Water Magic', 'Tidal Surge!', '#3bb8ff');
-            spawnMagicBolt('water', 0);
-          } else {
-            showSpellShout('Noelle', 'Water Magic', 'Erratic Vortex!', '#3bb8ff');
-            spawnMagicBolt('water', -0.32);
-            spawnMagicBolt('water', 0);
-            spawnMagicBolt('water', 0.32);
-          }
-          sound.sfx(310, 0.2, 'sine', 0.065);
-          S.drillCd = 1.68;
-        } else if (S.drillMode === 'lotus') {
-          S.lotusCastTime = S.t;
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(3);
-          if (sp === 0) {
-            showSpellShout('Lotus', 'Smoke Magic', 'Fallen Smoky Prison!', '#b8a4d4');
-            spawnMagicBolt('smoke', -0.22);
-            spawnMagicBolt('smoke', 0.22);
-          } else if (sp === 1) {
-            showSpellShout('Lotus', 'Smoke Magic', 'King of the Fallen!', '#b8a4d4');
-            spawnMagicBolt('smoke', -0.28);
-            spawnMagicBolt('smoke', 0);
-            spawnMagicBolt('smoke', 0.28);
-          } else {
-            showSpellShout('Lotus', 'Smoke Magic', 'Smoke Veil Blade!', '#b8a4d4');
-            spawnMagicBolt('smoke', (Math.random() - 0.5) * 0.14);
-          }
-          sound.sfx(185, 0.22, 'sawtooth', 0.06);
-          S.drillCd = 1.58;
-        } else if (S.drillMode === 'mars') {
-          S.marsCastTime = S.t;
-          S.E.castTime = S.t;
-          if (S.marsPhase === 2) {
-            const sp = pickSpellIndex(3);
-            if (sp === 0) {
-              showSpellShout('Mars', 'Mineral & Fire Magic', 'Laevateinn!', '#ff7645');
-              spawnMagicBolt('crystal', -0.24);
-              spawnMagicBolt('fire', 0);
-              spawnMagicBolt('crystal', 0.24);
-            } else if (sp === 1) {
-              showSpellShout('Mars', 'Mineral Creation Magic', 'Harpe!', '#3de2ff');
-              spawnMagicBolt('crystal', -0.28);
-              spawnMagicBolt('crystal', 0);
-              spawnMagicBolt('crystal', 0.28);
-            } else {
-              showSpellShout('Mars', 'Fire Recovery Magic', 'Phoenix Feathers!', '#ff7645');
-              spawnMagicBolt('fire', -0.18);
-              spawnMagicBolt('fire', 0.18);
-              spawnRing(S.E.z, 1.3, -S.E.x, 0xff6e40);
-            }
-            S.drillCd = 1.58;
-          } else {
-            const sp = pickSpellIndex(2);
-            if (sp === 0) {
-              showSpellShout('Mars', 'Mineral Creation Magic', 'Talos Lance!', '#3de2ff');
-              spawnMagicBolt('crystal', -0.16);
-              spawnMagicBolt('crystal', 0.16);
-            } else {
-              showSpellShout('Mars', 'Mineral Creation Magic', 'Harpe!', '#3de2ff');
-              spawnMagicBolt('crystal', 0);
-              spawnMagicBolt('crystal', (Math.random() < 0.5 ? -1 : 1) * 0.25);
-            }
-            S.drillCd = 1.5;
-          }
-          sound.sfx(490, 0.2, 'triangle', 0.07);
-        } else {
-          S.E.castTime = S.t;
-          const sp = pickSpellIndex(S.E.hp <= 65 ? 3 : 2);
-          if (sp === 0) {
-            showSpellShout('Yami', 'Dark Magic', 'Dark Cloaked Avidya Slash!', '#8a4cff');
-            spawnMagicBolt('dark', (Math.random() - 0.5) * 0.18);
-          } else if (sp === 1) {
-            showSpellShout('Yami', 'Dark Magic', 'Black Moon Eruption!', '#8a4cff');
-            spawnMagicBolt('dark', (Math.random() < 0.5 ? -1 : 1) * 0.2);
-            spawnRing(S.E.z, 0.9, -S.E.x, 0x8a4cff);
-          } else {
-            showSpellShout('Yami', 'Dark Magic', 'Dark Cloaked Dimension Slash!', '#8a4cff');
-            spawnMagicBolt('dark', -0.18);
-            spawnMagicBolt('dark', 0.18);
-            spawnRing(S.E.z, 1.2, -S.E.x, 0x8a4cff);
-          }
-          sound.sfx(92, 0.3, 'sawtooth', 0.075);
+        const kitId =
+          S.drillMode === 'mars'
+            ? S.marsPhase === 2
+              ? 'marsP2'
+              : 'marsP1'
+            : S.drillMode === 'noelleBubble'
+              ? 'noelle'
+              : S.drillMode === 'yuno' || S.drillMode === 'magna' || S.drillMode === 'heath' || S.drillMode === 'lotus'
+                ? S.drillMode
+                : 'yami';
+        if (S.drillMode === 'yuno') S.yunoCastTime = S.t;
+        else if (S.drillMode === 'magna') S.magnaCastTime = S.t;
+        else if (S.drillMode === 'heath') S.heathCastTime = S.t;
+        else if (S.drillMode === 'noelleBubble') S.noelleCastTime = S.t;
+        else if (S.drillMode === 'lotus') S.lotusCastTime = S.t;
+        else if (S.drillMode === 'mars') S.marsCastTime = S.t;
+        S.E.castTime = S.t;
+        S.drillCd = castKitSpell(kitId, S.drillMode === 'heath' ? S.heathPhase : 0);
+        if (kitId === 'yami') {
           yamiDarkRing.position.set(S.E.z, 0.1, -S.E.x);
           (yamiDarkRing.material as THREE.MeshBasicMaterial).opacity = 0.78;
-          S.drillCd = 1.55;
         }
       }
       if (S.drillMode !== 'noelleBubble') {
@@ -6550,10 +7005,36 @@ export function createAstaGame(
 
       g.position.x += b.vx * b.speed * wd;
       g.position.z += b.vz * b.speed * wd;
-      if (b.kind === 'wind' || b.kind === 'fire' || b.kind === 'water') {
-        g.rotation.y += (b.reflected ? 11 : 4.5) * wd;
-      } else if (b.kind === 'ice' || b.kind === 'antimagic') {
-        g.rotation.y = Math.atan2(b.vx, b.vz);
+      // Always align nose / dragon head / flame comet / slash wave directly along flight trajectory
+      g.rotation.y = Math.atan2(b.vx, b.vz);
+      for (let c = 0; c < g.children.length; c++) {
+        const ch = g.children[c];
+        if (ch.userData.spinZ) ch.rotation.z += ch.userData.spinZ * (b.reflected ? 1.65 : 1) * wd;
+        if (ch.userData.spinY) ch.rotation.y += ch.userData.spinY * wd;
+      }
+      // Subtle elemental flight trail sparks matching each power's signature color
+      b.trailCd = (b.trailCd ?? 0) - wd;
+      if (b.trailCd <= 0 && bursts.length < 36) {
+        b.trailCd = b.kind === 'fire' || b.kind === 'antimagic' || b.kind === 'dark' ? 0.065 : 0.095;
+        const trailCol =
+          b.kind === 'fire'
+            ? 0xff8c2e
+            : b.kind === 'water'
+              ? 0x7ce6ff
+              : b.kind === 'wind'
+                ? 0x72f2b0
+                : b.kind === 'ice'
+                  ? 0xd6f6ff
+                  : b.kind === 'smoke'
+                    ? 0xa47cc8
+                    : b.kind === 'crystal'
+                      ? 0x74eeff
+                      : b.kind === 'bronze'
+                        ? 0xe8a654
+                        : b.kind === 'dark'
+                          ? 0xc45cff
+                          : 0xff3b5c;
+        spawnBurst(g.position.x - b.vx * 0.45, g.position.y, g.position.z - b.vz * 0.45, trailCol, 2);
       }
 
       let remove = b.life <= 0;
@@ -6605,13 +7086,13 @@ export function createAstaGame(
             addHitStreak(14);
             if (S.drillMode === 'yami') {
               showParryBanner('DARK SLASH DODGED!');
-              S.E.hp = Math.max(0, S.E.hp - 15);
+              S.E.hp = Math.max(0, S.E.hp - 6);
             } else if (S.drillMode === 'heath') {
               showParryBanner('ICE DODGED!');
-              S.E.hp = Math.max(0, S.E.hp - 8);
+              S.E.hp = Math.max(0, S.E.hp - 4);
             } else if (S.drillMode === 'mars') {
               showParryBanner('CRYSTAL DODGED!');
-              S.E.hp = Math.max(0, S.E.hp - 10);
+              S.E.hp = Math.max(0, S.E.hp - 5);
             } else {
               showParryBanner('CLOSE DODGE! +ANTI-MAGIC');
             }
@@ -6879,7 +7360,7 @@ export function createAstaGame(
       }
     });
 
-    // Floating Spell Grimoires (hinged open with spinning inner arcane sigil!)
+    // Floating Spell Grimoires (hinged open with pages & spinning inner arcane sigil facing the character!)
     floaters.forEach((f) => {
       f.k = lerp(f.k, f.shouldShow() ? 1 : 0, 0.18);
       f.group.visible = f.k > 0.03;
@@ -6887,12 +7368,14 @@ export function createAstaGame(
       const r = f.rig.root;
       const y = r.rotation.y;
       const s = f.side;
-      f.group.position.set(
-        r.position.x + Math.cos(y) * 0.9 * s + Math.sin(y) * 0.36,
-        r.position.y + 1.72 + Math.sin(S.t * 2.5) * 0.06,
-        r.position.z - Math.sin(y) * 0.9 * s + Math.cos(y) * 0.36,
-      );
-      f.group.rotation.set(0, y + 0.25 * s, 0);
+      const fx = r.position.x + Math.cos(y) * 0.9 * s + Math.sin(y) * 0.42;
+      const fy = r.position.y + 1.66 + Math.sin(S.t * 2.5) * 0.06;
+      const fz = r.position.z - Math.sin(y) * 0.9 * s + Math.cos(y) * 0.42;
+      f.group.position.set(fx, fy, fz);
+      // Aim local +Z (the open parchment pages & inner sigil) directly toward the caster's face
+      const yawToChar = Math.atan2(r.position.x - fx, r.position.z - fz);
+      f.group.rotation.order = 'YXZ';
+      f.group.rotation.set(-0.22 * f.k, yawToChar, 0);
       f.group.scale.setScalar(0.55 * f.k + 0.01);
       f.pv.rotation.y = -2.35 * f.k;
       f.bk.position.x = 0.42 * f.k;
@@ -7164,6 +7647,7 @@ export function createAstaGame(
     lastNow = now;
     if (!paused && !contextLost) {
       updateGame(dt);
+      updateCharacterClothPhysics(allClothRigs, dt, S.t);
     }
     if (!contextLost) {
       const viewW = mountEl.clientWidth || window.innerWidth;
