@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Download,
   FastForward,
   Flame,
   HelpCircle,
@@ -22,7 +23,7 @@ import {
 } from 'lucide-react';
 import { createAstaGame } from './game/engine';
 import { ProgressButton, ProgressPanel, ProgressToasts } from './ProgressPanel';
-import { GameController, HudSnapshot, RoamPlace } from './game/types';
+import { ExportableAssetId, GameController, HudSnapshot, RoamPlace } from './game/types';
 
 const INITIAL_HUD: HudSnapshot = {
   started: false,
@@ -220,6 +221,17 @@ export default function App() {
   }, []);
 
   const [showProgress, setShowProgress] = useState(false);
+  const [showExports, setShowExports] = useState(false);
+  const [exportingId, setExportingId] = useState<ExportableAssetId | null>(null);
+  const handleExportGlb = async (id: ExportableAssetId) => {
+    if (!gameRef.current || exportingId) return;
+    setExportingId(id);
+    try {
+      await gameRef.current.exportGlbAsset(id);
+    } finally {
+      setExportingId(null);
+    }
+  };
   const pausedBeforeProgress = useRef(false);
   const openProgress = () => {
     pausedBeforeProgress.current = hud.paused;
@@ -635,7 +647,7 @@ export default function App() {
       {/* ===== PAUSE & SETTINGS FOLIO ===== */}
       {hud.paused && hud.started && !hud.ending && !showProgress && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-[#050408]/84 px-4">
-          <div className="folio-enter relative w-[min(472px,92vw)] folio-panel-strong rounded-sm p-7">
+          <div className="folio-enter relative w-[min(472px,92vw)] max-h-[88vh] overflow-y-auto folio-panel-strong rounded-sm p-7">
             <CornerTicks size="w-3.5 h-3.5" />
             <div className="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
               <div className="flex items-center gap-2.5">
@@ -782,6 +794,85 @@ export default function App() {
                     </button>
                   ))}
                 </div>
+              </div>
+
+              <div className="pt-1 border-t border-white/10 mt-1">
+                <button
+                  type="button"
+                  onClick={() => setShowExports((v) => !v)}
+                  className="w-full flex items-center justify-between py-2 text-xs font-semibold text-[#8ed8ff] hover:text-[#c4ecff] transition-colors cursor-pointer"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <Download className="w-3.5 h-3.5" />
+                    Export 3D Models (.glb) for Godot 4.8
+                  </span>
+                  {showExports ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                </button>
+                {showExports && (
+                  <div className="mt-2 space-y-2 pb-1">
+                    <div className="text-[11px] text-[#b8aa98]">
+                      Drop exported files into <span className="text-[#f5efe0] font-mono-num">godot/assets/models/</span>
+                    </div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#9aa8b8]">Characters</div>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(
+                        [
+                          ['asta', 'Asta'],
+                          ['yuno', 'Yuno'],
+                          ['magna', 'Magna'],
+                          ['noelle', 'Noelle'],
+                          ['sekke', 'Sekke'],
+                          ['yami', 'Yami'],
+                          ['heath', 'Heath'],
+                          ['lotus', 'Lotus'],
+                          ['mars', 'Mars'],
+                          ['revchi', 'Revchi'],
+                          ['lily', 'Sister Lily'],
+                          ['orsi', 'Father Orsi'],
+                          ['klaus', 'Klaus'],
+                          ['mimosa', 'Mimosa'],
+                          ['luck', 'Luck'],
+                          ['vanessa', 'Vanessa'],
+                          ['finral', 'Finral'],
+                        ] as [ExportableAssetId, string][]
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={exportingId !== null}
+                          onClick={() => void handleExportGlb(id)}
+                          className="py-1.5 px-2 rounded-xs border border-[#478cbf]/35 bg-[#101824] hover:bg-[#182638] text-[11px] text-[#cfe8ff] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap truncate"
+                        >
+                          {exportingId === id ? 'Exporting…' : label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="text-[10px] uppercase tracking-wider text-[#9aa8b8] pt-1">Environments</div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {(
+                        [
+                          ['saussy_village', 'Saussy Village'],
+                          ['colosseum', 'Colosseum'],
+                          ['hage', 'Hage Village'],
+                          ['capital', 'Royal Capital'],
+                          ['bulls_hall', 'Black Bulls Hall'],
+                          ['bulls_ext', 'Black Bulls Base'],
+                          ['dungeon', 'Border Dungeon'],
+                        ] as [ExportableAssetId, string][]
+                      ).map(([id, label]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          disabled={exportingId !== null}
+                          onClick={() => void handleExportGlb(id)}
+                          className="py-1.5 px-2 rounded-xs border border-[#ffcf3f]/30 bg-[#18141c] hover:bg-[#241e2a] text-[11px] text-[#ffdfa0] disabled:opacity-50 transition-colors cursor-pointer whitespace-nowrap truncate"
+                        >
+                          {exportingId === id ? 'Exporting…' : label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <button

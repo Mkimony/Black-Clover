@@ -109,6 +109,7 @@ export interface WorldHandles {
   updateWorld: (time: number, sceneName: SceneName) => void;
   showWorldTree: (tw: (ms: number, fn: (k: number) => void) => Promise<void>) => Promise<void>;
   hideWorldTree: (tw: (ms: number, fn: (k: number) => void) => Promise<void>) => void;
+  buildings: Record<string, THREE.Group>;
 }
 
 export function buildWorld(
@@ -116,6 +117,7 @@ export function buildWorld(
   anisotropy: number,
   isSoftwareGl: boolean,
 ): WorldHandles {
+  const buildings: Record<string, THREE.Group> = {};
   const grassTex = createGrassTexture(anisotropy);
   const courtyardTex = createStoneCourtyardTexture(anisotropy, '#d2c29d', '#8e7d61', 5);
   const coloFloorTex = createColosseumFloorTexture(anisotropy);
@@ -717,6 +719,7 @@ export function buildWorld(
   // ========== 1. HAGE VILLAGE & GRIMOIRE TOWER ==========
   const hageGroup = new THREE.Group();
   const towerGroup = new THREE.Group();
+  buildings.grimoire_tower = towerGroup;
   scene.add(hageGroup);
   scene.add(towerGroup);
 
@@ -1110,6 +1113,7 @@ export function buildWorld(
   hill.scale.y = 0.46;
 
   const skull = new THREE.Group();
+  buildings.demon_skull = skull;
   skull.position.set(-19, 3.3, -27);
   hageGroup.add(skull);
 
@@ -1396,6 +1400,7 @@ export function buildWorld(
   // Multi-part Hage Village Windmill on the eastern rise (battered stone plinth, belt courses, framed windows,
   // timber gallery balcony with rail posts, domed thatched cap, tail rudder & lattice wooden sail frames)
   const windmillGroup = new THREE.Group();
+  buildings.hage_windmill = windmillGroup;
   windmillGroup.position.set(20.5, 0, -14.5);
   windmillGroup.rotation.y = -0.5;
   addMesh(windmillGroup, new THREE.CylinderGeometry(4.2, 4.75, 2.2, 14), ruinStoneMat, 0, 1.1, 0, !isSoftwareGl, true);
@@ -2303,13 +2308,16 @@ export function buildWorld(
     ball.translate(TX, SY + 8.3, TZ);
     cPut(goldMat, ball);
 
+    const hageChurchGroup = new THREE.Group();
     cParts.forEach((geos, mat) => {
       const merged = mergeParts(geos);
       const m = new THREE.Mesh(merged, mat);
       m.castShadow = !isSoftwareGl && mat !== warmWinMat && mat !== roseMat && mat !== lancetGlassMat;
       m.receiveShadow = true;
-      sendOffGroup.add(m);
+      hageChurchGroup.add(m);
     });
+    sendOffGroup.add(hageChurchGroup);
+    buildings.hage_church = hageChurchGroup;
   }
 
   const dirtYard = addMesh(sendOffGroup, new THREE.CircleGeometry(9.5, 32), stdMat(0xb89664, 0.94, 0.0, dirtRoadTex), 0, 0.04, -2);
@@ -2378,6 +2386,7 @@ export function buildWorld(
   // Multi-part stone village well (masonry curb, coping rim, dark water, mortised uprights with knee braces,
   // shingled gable roof with ridge beam, windlass drum, iron crank, hanging rope & iron-hooped bucket)
   const wellGroup = new THREE.Group();
+  buildings.hage_well = wellGroup;
   wellGroup.position.set(-6.4, 0, -4.4);
   const wellWaterMat = new THREE.MeshBasicMaterial({ color: 0x162b38 });
   const wellTrimStone = stdMat(0xc0baac, 0.84, 0.03, stoneTex);
@@ -3110,6 +3119,7 @@ export function buildWorld(
 
   // === DISTRICT LANDMARK 1: West Clockwork Bell Tower Square (-40.0, -8.5) ===
   const clockSquare = new THREE.Group();
+  buildings.capital_clocktower = clockSquare;
   clockSquare.position.set(-40.0, 0, -8.5);
   addMesh(clockSquare, new THREE.CylinderGeometry(3.2, 3.5, 0.25, 8), capitalStoneMat, 0, 0.125, 0);
   addMesh(clockSquare, new THREE.BoxGeometry(4.2, 14.5, 4.2), castleWhiteMat, 0, 7.45, 0, !isSoftwareGl, true);
@@ -3318,6 +3328,7 @@ export function buildWorld(
 
   // Royal Capital Plaza Fountain + Wrought-Iron Street Lanterns + Benches + Shade Trees
   const fountainGroup = new THREE.Group();
+  buildings.capital_fountain = fountainGroup;
   fountainGroup.position.set(7.8, 0, -15.5);
   addMesh(fountainGroup, new THREE.CylinderGeometry(2.4, 2.65, 0.55, 16), capitalStoneMat, 0, 0.28, 0);
   const fWater = addMesh(fountainGroup, new THREE.CircleGeometry(2.15, 24), stdMat(0xffffff, 0.18, 0.15, waterTex), 0, 0.57, 0);
@@ -3423,6 +3434,7 @@ export function buildWorld(
 
   // === NEW OUTER WARD LANDMARK 2: St. Clover Grand Cathedral & Twin Belfries (real-life ~47m spires!) ===
   const cathedral = new THREE.Group();
+  buildings.capital_cathedral = cathedral;
   cathedral.position.set(-35.5, 0, 65.5);
   addMesh(cathedral, new THREE.BoxGeometry(16.5, 0.6, 15.0), capitalStoneMat, 0, 0.3, 0);
   addMesh(cathedral, new THREE.BoxGeometry(14.0, 19.5, 11.8), castleWhiteMat, 0, 10.05, 0);
@@ -3460,6 +3472,7 @@ export function buildWorld(
 
   // === NEW OUTER WARD LANDMARK 3: Grand Bazaar Rotunda Pavilion (real-life grand arcade!) ===
   const bazaar = new THREE.Group();
+  buildings.capital_rotunda = bazaar;
   bazaar.position.set(35.5, 0, 65.5);
   addMesh(bazaar, new THREE.CylinderGeometry(7.2, 7.5, 0.45, 16), capitalStoneMat, 0, 0.22, 0);
   for (let i = 0; i < 8; i++) {
@@ -3491,6 +3504,7 @@ export function buildWorld(
 
   // === NEW OUTER WARD LANDMARK 4: Far West Giant Windmill & Grain Quarter (-71.5, 5.0) ===
   const capWindmillGroup = new THREE.Group();
+  buildings.capital_windmill = capWindmillGroup;
   capWindmillGroup.position.set(-71.5, 0, 5.0);
   addMesh(capWindmillGroup, new THREE.CylinderGeometry(3.8, 5.2, 24.0, 12), capitalStoneMat, 0, 12.0, 0);
   addMesh(capWindmillGroup, new THREE.ConeGeometry(4.6, 5.6, 12), royalRoofRed, 0, 26.8, 0);
@@ -3513,6 +3527,7 @@ export function buildWorld(
 
   // === NEW OUTER WARD LANDMARK 5: Far East Magic Knights Barracks & Training Yard (71.5, 5.0) ===
   const barracksGroup = new THREE.Group();
+  buildings.capital_barracks = barracksGroup;
   barracksGroup.position.set(71.5, 0, 5.0);
   addMesh(barracksGroup, new THREE.BoxGeometry(12.2, 13.5, 7.8), ruinStoneMat, 0, 6.75, -6.5);
   addMesh(barracksGroup, new THREE.ConeGeometry(8.9, 5.6, 4), royalRoofBlue, 0, 16.2, -6.5).rotation.y = Math.PI / 4;
@@ -4708,6 +4723,7 @@ export function buildWorld(
   // ===== Colosseum Gate: a real stone archway with a vaulted passage, open oak doors & a raised portcullis =====
   // (Built after the city spread pass so it stays centred on x = 0, z = -24 and the passage stays x in [-3.2, +3.2])
   const gateGroup = new THREE.Group();
+  buildings.capital_gate = gateGroup;
   gateGroup.position.set(0, 0, -24.0);
   capitalGroup.add(gateGroup);
   const gateStoneMat = new THREE.MeshStandardMaterial({
@@ -6032,6 +6048,7 @@ export function buildWorld(
     addFirewoodStack(hall, -6.4, 5.9, 0);
     addFirewoodStack(hall, 6.4, 5.9, 0);
     saussyGroup.add(hall);
+    buildings.saussy_elder_lodge = hall;
   }
 
   // 6 Remade frost-covered Nordic half-timbered cottages framing the square
@@ -6102,6 +6119,7 @@ export function buildWorld(
     pSnow.rotation.x = 0.28;
     addFirewoodStack(hg, 3.65, 4.85, 0);
     saussyGroup.add(hg);
+    if (ci === 0) buildings.saussy_cottage = hg;
   });
 
   // Frozen stone village well with coping rim, timber posts, snowy gable roof, bucket & icicles
@@ -6128,6 +6146,7 @@ export function buildWorld(
   addMesh(sWell, new THREE.CylinderGeometry(0.03, 0.03, 0.72, 6), saussyRopeMat, 0, 1.52, 0);
   addMesh(sWell, new THREE.CylinderGeometry(0.24, 0.18, 0.36, 10), bullWoodMat, 0, 1.18, 0);
   saussyGroup.add(sWell);
+  buildings.saussy_well = sWell;
 
   // Wild Boar Feast Roasting Rack (Magna's favorite promise from Chief Seihi!)
   {
@@ -6150,6 +6169,7 @@ export function buildWorld(
     addMesh(rack, new THREE.TorusGeometry(0.35, 0.025, 6, 12), ironMat, -1.85, 0.68, 0.35).rotation.x = Math.PI / 2;
     addMesh(rack, new THREE.TorusGeometry(0.36, 0.025, 6, 12), ironMat, -1.85, 0.22, 0.35).rotation.x = Math.PI / 2;
     saussyGroup.add(rack);
+    buildings.saussy_roasting_pit = rack;
   }
 
   // Saussy Village wooden entrance signpost at the southern road
@@ -6627,6 +6647,7 @@ export function buildWorld(
 
   // Grand Treasure Vault gateway (north wall): voussoir arch, pilasters, steps, parted gold doors & glowing hoard beyond
   const vaultGroup = new THREE.Group();
+  buildings.dungeon_vault = vaultGroup;
   vaultGroup.position.set(0, 0, -14.2);
   const VG_HW = 4.6;
   const VG_SPRING = 7.4;
@@ -7216,5 +7237,6 @@ export function buildWorld(
     updateWorld,
     showWorldTree,
     hideWorldTree,
+    buildings,
   };
 }
