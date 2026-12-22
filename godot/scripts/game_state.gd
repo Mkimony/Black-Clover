@@ -15,13 +15,13 @@ signal screen_flash(color: Color, strength: float)
 const SAVE_PATH: String = "user://save.json"
 
 var story_chapters: Array = [
-	{"id": "ch1_hage", "label": "CH. 1  •  HAGE VILLAGE", "title": "Grimoire Tower vs. Revchi", "boss_id": "revchi", "arena_id": "hage_village"},
-	{"id": "ch2_exam", "label": "CH. 2  •  MAGIC EXAM", "title": "Colosseum vs. Sekke", "boss_id": "sekke", "arena_id": "colosseum"},
-	{"id": "ch3_bulls", "label": "CH. 3  •  BLACK BULLS", "title": "Baptism vs. Magna", "boss_id": "magna", "arena_id": "colosseum"},
-	{"id": "ch4_yami", "label": "CH. 4  •  CAPTAIN'S SPAR", "title": "Bulls HQ vs. Yami", "boss_id": "yami", "arena_id": "bulls_exterior"},
-	{"id": "ch5_saussy", "label": "CH. 5  •  SAUSSY VILLAGE", "title": "Boar Hunt vs. Heath", "boss_id": "heath", "arena_id": "saussy_village"},
-	{"id": "ch6_lotus", "label": "CH. 6  •  DUNGEON ENTRY", "title": "Smoke Trap vs. Lotus", "boss_id": "lotus", "arena_id": "dungeon"},
-	{"id": "ch7_mars", "label": "CH. 7  •  TREASURE VAULT", "title": "Diamond vs. Mars", "boss_id": "mars", "arena_id": "dungeon"},
+	{"id": "ch1_hage", "label": "CH. 1  -  HAGE VILLAGE", "title": "Grimoire Tower vs. Revchi", "boss_id": "revchi", "arena_id": "hage_village"},
+	{"id": "ch2_exam", "label": "CH. 2  -  MAGIC EXAM", "title": "Colosseum vs. Sekke", "boss_id": "sekke", "arena_id": "colosseum"},
+	{"id": "ch3_bulls", "label": "CH. 3  -  BLACK BULLS", "title": "Baptism vs. Magna", "boss_id": "magna", "arena_id": "colosseum"},
+	{"id": "ch4_yami", "label": "CH. 4  -  CAPTAIN'S SPAR", "title": "Bulls HQ vs. Yami", "boss_id": "yami", "arena_id": "bulls_exterior"},
+	{"id": "ch5_saussy", "label": "CH. 5  -  SAUSSY VILLAGE", "title": "Boar Hunt vs. Heath", "boss_id": "heath", "arena_id": "saussy_village"},
+	{"id": "ch6_lotus", "label": "CH. 6  -  DUNGEON ENTRY", "title": "Smoke Trap vs. Lotus", "boss_id": "lotus", "arena_id": "dungeon"},
+	{"id": "ch7_mars", "label": "CH. 7  -  TREASURE VAULT", "title": "Diamond vs. Mars", "boss_id": "mars", "arena_id": "dungeon"}
 ]
 
 var current_scene_id: String = "hage_village"
@@ -63,9 +63,8 @@ func _ready() -> void:
 
 func get_current_chapter() -> Dictionary:
 	var idx: int = clampi(chapter_index, 0, story_chapters.size() - 1)
-	var item: Variant = story_chapters[idx]
-	if item is Dictionary:
-		return item
+	if typeof(story_chapters[idx]) == TYPE_DICTIONARY:
+		return story_chapters[idx] as Dictionary
 	return {}
 
 func start_new_game() -> void:
@@ -155,7 +154,7 @@ func save_game() -> void:
 		"demon_dweller_unlocked": demon_dweller_unlocked,
 		"saussy_mist_cleared": saussy_mist_cleared,
 		"unlocked_chapter": unlocked_chapter,
-		"story_flags": story_flags,
+		"story_flags": story_flags
 	}
 	var file: FileAccess = FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file != null:
@@ -170,12 +169,12 @@ func load_game() -> void:
 		return
 	var parsed: Variant = JSON.parse_string(file.get_as_text())
 	file.close()
-	if parsed is Dictionary:
-		var d: Dictionary = parsed
+	if typeof(parsed) == TYPE_DICTIONARY:
+		var d: Dictionary = parsed as Dictionary
 		equipped_sword = str(d.get("equipped_sword", "slayer"))
 		demon_dweller_unlocked = bool(d.get("demon_dweller_unlocked", true))
 		saussy_mist_cleared = bool(d.get("saussy_mist_cleared", false))
 		unlocked_chapter = int(d.get("unlocked_chapter", 0))
 		var sf: Variant = d.get("story_flags", {})
-		if sf is Dictionary:
-			story_flags = sf
+		if typeof(sf) == TYPE_DICTIONARY:
+			story_flags = sf as Dictionary
