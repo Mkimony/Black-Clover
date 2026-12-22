@@ -3,6 +3,17 @@ extends Node
 ## Direct GDScript port of src/game/spells.ts — every character's canon magic attribute & spells.
 
 var kits: Dictionary = {
+	"revchi": {
+		"name": "Revchi",
+		"attribute": "Chain Magic",
+		"color": "#9ca6b8",
+		"base_cooldown": 1.62,
+		"spells": [
+			{"name": "Chain Magic: Steel Chain Bind!", "bolts": [["chain", 0.0]]},
+			{"name": "Chain Magic: Twin Whip Lance!", "bolts": [["chain", -0.18], ["chain", 0.18]]},
+			{"name": "Chain Magic: Dance of the Viper!", "hp_below": 60.0, "bolts": [["chain", -0.25], ["chain", 0.0], ["chain", 0.25]]},
+		],
+	},
 	"yuno": {
 		"name": "Yuno",
 		"attribute": "Wind Magic",

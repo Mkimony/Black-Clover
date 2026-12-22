@@ -1,10 +1,13 @@
 extends CharacterBody3D
 class_name AstaController
 
-## Player-controlled Asta with 3-hit slash combo, Block & Perfect Parry, Dodge i-frames,
-## Anti-Magic Slash Wave, Bull Thrust Dash-Strike, and automatic loading of asta.glb.
+## Player-controlled Asta with procedural limb/sword animation (RigAnimator),
+## 3-hit anime slash combo, Block & Perfect Parry, Dodge i-frames,
+## Anti-Magic Slash Wave, Bull Thrust Dash-Strike, and hit-spark VFX.
 
 const MagicBoltScene = preload("res://scripts/magic_bolt.gd")
+const RigAnimatorScript = preload("res://scripts/rig_animator.gd")
+const GrimoireScript = preload("res://scripts/grimoire_companion.gd")
 
 const SPEED: float = 6.8
 const SPRINT_SPEED: float = 10.2
@@ -18,6 +21,9 @@ var visual: Node3D
 var model_root: Node3D
 var slash_arc: MeshInstance3D
 var guard_ring: MeshInstance3D
+var rig: RefCounted = null
+var grimoire: Node3D = null
+
 var state: String = "idle"
 var state_timer: float = 0.0
 var combo_step: int = 0
@@ -26,6 +32,7 @@ var dash_cd: float = 0.0
 var wave_cd: float = 0.0
 var dodge_dir: Vector3 = Vector3.FORWARD
 var hit_dealt: bool = false
+var anim_state: String = "idle"
 
 func _ready() -> void:
 	var col: CollisionShape3D = CollisionShape3D.new()
@@ -46,12 +53,16 @@ func _build_visual() -> void:
 
 	var glb_path: String = "res://assets/models/characters/asta.glb"
 	if ResourceLoader.exists(glb_path):
-		var packed: PackedScene = load(glb_path) as PackedScene
-		if packed != null:
-			var inst: Node3D = packed.instantiate() as Node3D
-			if inst != null:
-				inst.rotation.y = PI
-				model_root.add_child(inst)
+		var res: Resource = ResourceLoader.load(glb_path)
+		if res is PackedScene:
+			var packed: PackedScene = res
+			var inst: Node = packed.instantiate()
+			if inst is Node3D:
+				var hero: Node3D = inst
+				hero.rotation.y = PI
+				model_root.add_child(hero)
+				rig = RigAnimatorScript.new()
+				rig.call("bind_model", hero)
 	else:
 		var body: MeshInstance3D = MeshInstance3D.new()
 		var bm: BoxMesh = BoxMesh.new()
@@ -65,16 +76,16 @@ func _build_visual() -> void:
 
 	slash_arc = MeshInstance3D.new()
 	var t: TorusMesh = TorusMesh.new()
-	t.inner_radius = 1.1
-	t.outer_radius = 1.55
+	t.inner_radius = 1.15
+	t.outer_radius = 1.65
 	slash_arc.mesh = t
-	slash_arc.position = Vector3(0.0, 1.15, -0.75)
-	slash_arc.scale = Vector3(1.15, 0.25, 0.72)
+	slash_arc.position = Vector3(0.0, 1.15, -0.82)
+	slash_arc.scale = Vector3(1.22, 0.24, 0.78)
 	var s_mat: StandardMaterial3D = StandardMaterial3D.new()
-	s_mat.albedo_color = Color(1.0, 0.2, 0.34, 0.88)
+	s_mat.albedo_color = Color(1.0, 0.2, 0.34, 0.9)
 	s_mat.emission_enabled = true
 	s_mat.emission = Color(1.0, 0.157, 0.298, 1.0)
-	s_mat.emission_energy_multiplier = 2.6
+	s_mat.emission_energy_multiplier = 3.0
 	s_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	s_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	slash_arc.material_override = s_mat
@@ -99,15 +110,31 @@ func _build_visual() -> void:
 	guard_ring.visible = false
 	visual.add_child(guard_ring)
 
+	grimoire = GrimoireScript.new()
+	grimoire.call("setup", "asta", -1.0)
+	visual.add_child(grimoire)
+
 func _physics_process(delta: float) -> void:
 	state_timer += delta
 	dash_cd = maxf(0.0, dash_cd - delta)
 	wave_cd = maxf(0.0, wave_cd - delta)
+	GameState.set("dash_cd", dash_cd)
+	GameState.set("wave_cd", wave_cd)
+
+	var st_t: float = float(GameState.get("streak_timer"))
+	if st_t > 0.0:
+		st_t = maxf(0.0, st_t - delta)
+		GameState.set("streak_timer", st_t)
+		if st_t <= 0.0:
+			GameState.set("hit_streak", 0)
+			GameState.hud_updated.emit()
 
 	if GameState.surge_timer > 0.0:
 		GameState.surge_timer = maxf(0.0, GameState.surge_timer - delta)
 		if GameState.surge_timer <= 0.0:
 			GameState.anti_magic = 0.0
+	if grimoire != null:
+		grimoire.call("set_surge", GameState.surge_timer > 0.0)
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
@@ -118,18 +145,20 @@ func _physics_process(delta: float) -> void:
 	)
 	var move_dir: Vector3 = Vector3(input_vec.x, 0.0, input_vec.y).normalized()
 
-	if Input.is_action_just_pressed("switch_sword"):
-		GameState.switch_sword()
-	if Input.is_action_just_pressed("attack") and state in ["idle", "run", "block"]:
-		_start_slash()
-	elif Input.is_action_just_pressed("dodge") and state in ["idle", "run", "block"]:
-		_start_dodge(move_dir)
-	elif Input.is_action_just_pressed("wave_slash") and wave_cd <= 0.0:
-		_fire_antimagic_wave()
-	elif Input.is_action_just_pressed("bull_thrust") and dash_cd <= 0.0:
-		_start_bull_thrust()
+	var boss_down: bool = bool(GameState.get("boss_is_defeated"))
+	if not boss_down:
+		if Input.is_action_just_pressed("switch_sword"):
+			GameState.switch_sword()
+		if Input.is_action_just_pressed("attack") and state in ["idle", "run", "block"]:
+			_start_slash()
+		elif Input.is_action_just_pressed("dodge") and state in ["idle", "run", "block"]:
+			_start_dodge(move_dir)
+		elif Input.is_action_just_pressed("wave_slash") and wave_cd <= 0.0:
+			_fire_antimagic_wave()
+		elif Input.is_action_just_pressed("bull_thrust") and dash_cd <= 0.0:
+			_start_bull_thrust()
 
-	var want_block: bool = Input.is_action_pressed("block") and GameState.guard_stamina > 5.0
+	var want_block: bool = (not boss_down) and Input.is_action_pressed("block") and GameState.guard_stamina > 5.0
 	if want_block and state in ["idle", "run", "block"]:
 		if state != "block":
 			block_held_time = 0.0
@@ -142,48 +171,54 @@ func _physics_process(delta: float) -> void:
 			state = "idle"
 		GameState.guard_stamina = minf(100.0, GameState.guard_stamina + 28.0 * delta)
 
+	GameState.set("is_blocking", state == "block")
 	guard_ring.visible = (state == "block")
 	if guard_ring.visible:
 		guard_ring.rotate_z(3.2 * delta)
 
+	anim_state = state
 	match state:
 		"dodge":
 			velocity.x = dodge_dir.x * DODGE_SPEED
 			velocity.z = dodge_dir.z * DODGE_SPEED
-			model_root.rotation.x = lerp(model_root.rotation.x, -0.32, 14.0 * delta)
 			slash_arc.visible = false
 			if state_timer >= 0.3:
 				state = "idle"
 		"dash":
 			velocity.x = dodge_dir.x * 20.0
 			velocity.z = dodge_dir.z * 20.0
-			model_root.rotation.x = lerp(model_root.rotation.x, -0.45, 16.0 * delta)
 			slash_arc.visible = true
+			slash_arc.rotation.z = state_timer * 12.0
 			if not hit_dealt and boss_node != null and global_position.distance_to(boss_node.global_position) < 2.8:
 				hit_dealt = true
 				boss_node.call("take_damage", 12.0)
+				_spawn_hit_sparks(boss_node.global_position + Vector3(0.0, 1.2, 0.0))
 				GameState.banner_shown.emit("BULL THRUST!")
 			if state_timer >= 0.28:
 				state = "idle"
 		"slash":
 			velocity.x = move_toward(velocity.x, 0.0, 22.0 * delta)
 			velocity.z = move_toward(velocity.z, 0.0, 22.0 * delta)
-			slash_arc.visible = state_timer < 0.24
-			slash_arc.rotation.z = (-0.5 + float(combo_step) * 0.65) + state_timer * 7.0
-			model_root.rotation.y = sin(state_timer * 18.0) * 0.45
-			model_root.rotation.x = lerp(model_root.rotation.x, -0.18, 14.0 * delta)
+			slash_arc.visible = state_timer < 0.26
+			slash_arc.rotation.z = (-0.65 + float(combo_step) * 0.72) + state_timer * 9.0
 			_reflect_nearby_bolts(false, false)
-			if not hit_dealt and state_timer >= 0.1 and boss_node != null:
+			if not hit_dealt and state_timer >= 0.09 and boss_node != null:
 				hit_dealt = true
-				if global_position.distance_to(boss_node.global_position) < 3.5:
-					var dmg_table: Array[float] = [6.0, 7.0, 11.0]
-					var mult: float = 1.3 if GameState.surge_timer > 0.0 else 1.0
+				if global_position.distance_to(boss_node.global_position) < 3.6:
+					var dmg_table: Array[float] = [6.5, 7.5, 11.5]
+					var mult: float = 1.35 if GameState.surge_timer > 0.0 else 1.0
 					var dmg: float = dmg_table[combo_step] * mult
 					boss_node.call("take_damage", dmg)
+					_spawn_hit_sparks(boss_node.global_position + Vector3(0.0, 1.2, 0.0))
 					GameState.add_hit_streak(8)
 			if state_timer >= 0.34:
 				state = "idle"
 				slash_arc.visible = false
+		"block":
+			velocity.x = move_toward(velocity.x, 0.0, 18.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 18.0 * delta)
+			slash_arc.visible = false
+			anim_state = "block"
 		_:
 			slash_arc.visible = false
 			var sprinting: bool = Input.is_action_pressed("sprint") and move_dir.length() > 0.1 and GameState.sprint_stamina > 4.0
@@ -194,17 +229,17 @@ func _physics_process(delta: float) -> void:
 			var spd: float = SPRINT_SPEED if sprinting else SPEED
 			velocity.x = move_dir.x * spd
 			velocity.z = move_dir.z * spd
-			if move_dir.length() > 0.05 and state != "block":
+			if move_dir.length() > 0.05:
 				state = "run"
+				anim_state = "sprint" if sprinting else "run"
 				var target_yaw: float = atan2(-move_dir.x, -move_dir.z)
 				visual.rotation.y = lerp_angle(visual.rotation.y, target_yaw, 12.0 * delta)
-				model_root.position.y = absf(sin(float(Time.get_ticks_msec()) * 0.014)) * (0.14 if sprinting else 0.08)
-				model_root.rotation.x = lerp(model_root.rotation.x, -0.22 if sprinting else -0.1, 12.0 * delta)
-			elif state != "block":
+			else:
 				state = "idle"
-				model_root.position.y = sin(float(Time.get_ticks_msec()) * 0.004) * 0.03
-				model_root.rotation.x = lerp(model_root.rotation.x, 0.0, 10.0 * delta)
-			model_root.rotation.y = lerp(model_root.rotation.y, 0.0, 12.0 * delta)
+				anim_state = "idle"
+
+	if rig != null:
+		rig.call("update_pose", anim_state, delta, state_timer, combo_step, 0.0)
 
 	move_and_slide()
 	var flat: Vector2 = Vector2(global_position.x, global_position.z)
@@ -218,6 +253,10 @@ func _start_slash() -> void:
 	state_timer = 0.0
 	hit_dealt = false
 	combo_step = (combo_step + 1) % 3
+	if boss_node != null and not bool(GameState.get("boss_is_defeated")):
+		var to_b: Vector3 = boss_node.global_position - global_position
+		if to_b.length() < 5.5:
+			visual.rotation.y = atan2(-to_b.x, -to_b.z)
 
 func _start_dodge(move_dir: Vector3) -> void:
 	state = "dodge"
@@ -238,6 +277,10 @@ func _start_bull_thrust() -> void:
 
 func _fire_antimagic_wave() -> void:
 	wave_cd = 3.2
+	state = "slash"
+	state_timer = 0.0
+	hit_dealt = true
+	combo_step = 2
 	var bolt: Area3D = MagicBoltScene.new()
 	bolt.set("kind", "antimagic")
 	bolt.set("speed", 16.0)
@@ -253,7 +296,39 @@ func _fire_antimagic_wave() -> void:
 	var spawn_pos: Vector3 = global_position + Vector3(0.0, 1.25, 0.0) + dir * 1.1
 	get_parent().add_child(bolt)
 	bolt.global_position = spawn_pos
+	if grimoire != null:
+		grimoire.call("pulse_cast", 1.35)
 	GameState.emit_shout("Asta", "Anti-Magic", "Black Slash Wave!", "#ff3556", true)
+
+func _spawn_hit_sparks(pos: Vector3) -> void:
+	var burst: CPUParticles3D = CPUParticles3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.08
+	sm.height = 0.16
+	sm.radial_segments = 6
+	sm.rings = 4
+	var mat: StandardMaterial3D = StandardMaterial3D.new()
+	mat.albedo_color = Color(1.0, 0.22, 0.36, 1.0)
+	mat.emission_enabled = true
+	mat.emission = Color(1.0, 0.24, 0.38, 1.0)
+	mat.emission_energy_multiplier = 3.0
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.material = mat
+	burst.mesh = sm
+	burst.amount = 14
+	burst.lifetime = 0.38
+	burst.one_shot = true
+	burst.explosiveness = 0.95
+	burst.direction = Vector3(0.0, 1.0, 0.0)
+	burst.spread = 180.0
+	burst.initial_velocity_min = 3.0
+	burst.initial_velocity_max = 7.5
+	burst.gravity = Vector3(0.0, -9.0, 0.0)
+	get_parent().add_child(burst)
+	burst.global_position = pos
+	burst.emitting = true
+	var timer: SceneTreeTimer = get_tree().create_timer(0.9)
+	timer.timeout.connect(burst.queue_free)
 
 func _reflect_nearby_bolts(from_parry: bool, perfect: bool) -> void:
 	var max_dist: float = 2.2 if from_parry else 2.5
@@ -262,6 +337,8 @@ func _reflect_nearby_bolts(from_parry: bool, perfect: bool) -> void:
 			var b: Area3D = node as Area3D
 			if b.global_position.distance_to(global_position + Vector3(0.0, 1.1, 0.0)) < max_dist:
 				b.call("reflect", from_parry, perfect)
+				if perfect:
+					GameState.screen_flash.emit(Color(1.0, 0.85, 0.36, 1.0), 0.26)
 
 func take_damage(amount: float) -> void:
 	if state == "dodge":
@@ -272,6 +349,7 @@ func take_damage(amount: float) -> void:
 		GameState.add_hit_streak(6)
 		return
 	GameState.asta_hp = maxf(0.0, GameState.asta_hp - amount)
+	GameState.screen_flash.emit(Color(0.95, 0.12, 0.22, 1.0), 0.32)
 	GameState.hud_updated.emit()
 	if GameState.asta_hp <= 0.0:
 		GameState.banner_shown.emit("PUSH PAST YOUR LIMITS!")

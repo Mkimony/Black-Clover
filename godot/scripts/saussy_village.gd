@@ -1,15 +1,25 @@
 extends Node3D
 
-## Complete plug-and-play arena loader for Clover Chronicle 3D (Godot 4.8).
-## Auto-loads full arenas from res://assets/models/arenas/<id>.glb if present,
-## otherwise assembles each arena directly from the real bundled standalone building .glb files
-## in res://assets/models/buildings/ so every scene looks great out of the box!
+## Complete plug-and-play arena + cast loader for Clover Chronicle 3D (Godot 4.8).
+## Assembles each arena from the bundled standalone building .glb files AND spawns
+## the real animated companion & villager characters (Noelle, Magna, Luck, Vanessa,
+## Finral, Yuno, Orsi, Sister Lily, Nash, Tower Master, Yami, Klaus, Mimosa).
 
-var mist_group: Node3D
-var ice_spires: Node3D
-var sea_dragon_dome: Node3D
-var snow_particles: CPUParticles3D
-var world_env: WorldEnvironment
+const RigAnimatorScript = preload("res://scripts/rig_animator.gd")
+const GrimoireScript = preload("res://scripts/grimoire_companion.gd")
+
+var mist_group: Node3D = null
+var ice_spires: Node3D = null
+var sea_dragon_dome: Node3D = null
+var snow_particles: CPUParticles3D = null
+var world_env: WorldEnvironment = null
+
+var ally_rigs: Array = []
+var ally_nodes: Dictionary = {}
+var ally_grimoires: Dictionary = {}
+var ally_cast_timers: Dictionary = {}
+var floating_props: Array[Node3D] = []
+var anim_clock: float = 0.0
 
 var arena_presets: Dictionary = {
 	"saussy_village": {
@@ -62,18 +72,55 @@ var arena_presets: Dictionary = {
 	},
 }
 
+func _process(delta: float) -> void:
+	anim_clock += delta
+	for i: int in range(ally_rigs.size()):
+		var entry_var: Variant = ally_rigs[i]
+		if not (entry_var is Dictionary):
+			continue
+		var entry: Dictionary = entry_var
+		var id: String = str(entry.get("id", ""))
+		var rig: RefCounted = entry.get("rig", null)
+		if rig == null:
+			continue
+		var c_t: float = float(ally_cast_timers.get(id, 0.0))
+		if c_t > 0.0:
+			c_t = maxf(0.0, c_t - delta)
+			ally_cast_timers[id] = c_t
+			rig.call("update_pose", "cast", delta, c_t, 0, clampf(c_t, 0.0, 1.0))
+		else:
+			rig.call("update_pose", "idle", delta, anim_clock, 0, 0.0)
+	for j: int in range(floating_props.size()):
+		var fp: Node3D = floating_props[j]
+		if is_instance_valid(fp):
+			fp.position.y = 1.6 + sin(anim_clock * 2.2 + float(j) * 1.4) * 0.18
+			fp.rotation.y += delta * 0.9
+
+func trigger_ally_cast(ally_id: String) -> void:
+	ally_cast_timers[ally_id] = 2.6
+	if ally_grimoires.has(ally_id):
+		var g_var: Variant = ally_grimoires[ally_id]
+		if g_var is Node3D:
+			(g_var as Node3D).call("pulse_cast", 2.6)
+
 func setup_scene(scene_id: String, env_node: WorldEnvironment) -> float:
 	world_env = env_node
+	ally_rigs.clear()
+	ally_nodes.clear()
+	ally_grimoires.clear()
+	ally_cast_timers.clear()
+	floating_props.clear()
 	for child: Node in get_children():
 		child.queue_free()
 
-	var preset: Dictionary = arena_presets.get(scene_id, arena_presets["saussy_village"]) as Dictionary
+	var preset: Dictionary = arena_presets.get(scene_id, arena_presets["saussy_village"])
 	var arena_radius: float = float(preset["radius"])
 
 	var full_arena_path: String = "res://assets/models/arenas/%s.glb" % scene_id
 	if ResourceLoader.exists(full_arena_path):
-		var packed: PackedScene = load(full_arena_path) as PackedScene
-		if packed != null:
+		var res: Resource = ResourceLoader.load(full_arena_path)
+		if res is PackedScene:
+			var packed: PackedScene = res
 			add_child(packed.instantiate())
 	else:
 		match scene_id:
@@ -90,6 +137,7 @@ func setup_scene(scene_id: String, env_node: WorldEnvironment) -> float:
 			_:
 				_assemble_courtyard(Color(0.329, 0.431, 0.282, 1.0), Color(0.62, 0.545, 0.439, 1.0))
 
+	_spawn_scene_companions(scene_id)
 	_build_ground_collider(arena_radius + 14.0)
 	_apply_atmosphere(preset)
 	_build_dynamic_saussy_vfx(scene_id == "saussy_village")
@@ -97,20 +145,114 @@ func setup_scene(scene_id: String, env_node: WorldEnvironment) -> float:
 		set_mist_cleared(GameState.saussy_mist_cleared)
 	return arena_radius
 
+func _place_ally(char_id: String, pos: Vector3, look_target: Vector3 = Vector3.ZERO) -> void:
+	var path: String = "res://assets/models/characters/%s.glb" % char_id
+	if not ResourceLoader.exists(path):
+		return
+	var res: Resource = ResourceLoader.load(path)
+	if not (res is PackedScene):
+		return
+	var packed: PackedScene = res
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
+		return
+	var holder: Node3D = Node3D.new()
+	holder.position = pos
+	var mesh_node: Node3D = inst
+	mesh_node.rotation.y = PI
+	holder.add_child(mesh_node)
+	add_child(holder)
+	if holder.global_position.distance_to(Vector3(look_target.x, holder.global_position.y, look_target.z)) > 0.2:
+		holder.look_at(Vector3(look_target.x, holder.global_position.y, look_target.z), Vector3.UP)
+	var rig: RefCounted = RigAnimatorScript.new()
+	rig.call("bind_model", mesh_node)
+	ally_rigs.append({"id": char_id, "rig": rig})
+	ally_nodes[char_id] = holder
+	if char_id != "nash":
+		var grim: Node3D = GrimoireScript.new()
+		grim.call("setup", char_id, -1.0)
+		holder.add_child(grim)
+		ally_grimoires[char_id] = grim
+
+func _place_floating_prop(prop_id: String, pos: Vector3) -> void:
+	var path: String = "res://assets/models/props/%s.glb" % prop_id
+	if not ResourceLoader.exists(path):
+		return
+	var res: Resource = ResourceLoader.load(path)
+	if not (res is PackedScene):
+		return
+	var packed: PackedScene = res
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
+		return
+	var node: Node3D = inst
+	node.position = pos
+	add_child(node)
+	floating_props.append(node)
+
+func _spawn_scene_companions(scene_id: String) -> void:
+	var cur_boss: String = GameState.boss_id
+	match scene_id:
+		"saussy_village":
+			_place_ally("noelle", Vector3(-8.8, 0.0, -7.2), Vector3(0.0, 0.0, -1.0))
+			_place_ally("magna", Vector3(-5.6, 0.0, -9.8), Vector3(0.0, 0.0, -1.0))
+			_place_ally("luck", Vector3(9.0, 0.0, -8.5), Vector3(0.0, 0.0, -1.0))
+			_place_ally("vanessa", Vector3(-11.2, 0.0, -4.4), Vector3(0.0, 0.0, -1.0))
+			_place_ally("finral", Vector3(11.0, 0.0, -4.8), Vector3(0.0, 0.0, -1.0))
+		"hage_village":
+			_place_ally("yuno", Vector3(-7.6, 0.0, -7.8), Vector3(0.0, 0.0, 0.0))
+			_place_ally("orsi", Vector3(-10.5, 0.0, -10.8), Vector3(0.0, 0.0, 0.0))
+			_place_ally("lily", Vector3(-7.2, 0.0, -11.4), Vector3(0.0, 0.0, 0.0))
+			_place_ally("nash", Vector3(7.4, 0.0, -9.2), Vector3(0.0, 0.0, 0.0))
+			_place_ally("tower_master", Vector3(2.8, 0.0, -13.6), Vector3(0.0, 0.0, 0.0))
+			_place_floating_prop("four_leaf_grimoire", Vector3(-6.4, 1.6, -7.0))
+			_place_floating_prop("five_leaf_grimoire", Vector3(-2.6, 1.6, -11.2))
+			_place_floating_prop("nero_bird", Vector3(5.6, 2.2, -6.2))
+		"colosseum":
+			if cur_boss != "yami":
+				_place_ally("yami", Vector3(0.0, 0.0, -12.6), Vector3.ZERO)
+			_place_ally("noelle", Vector3(-8.6, 0.0, -8.8), Vector3.ZERO)
+			if cur_boss != "magna":
+				_place_ally("magna", Vector3(8.6, 0.0, -8.8), Vector3.ZERO)
+			_place_ally("luck", Vector3(-11.4, 0.0, -4.8), Vector3.ZERO)
+			_place_ally("vanessa", Vector3(11.4, 0.0, -4.8), Vector3.ZERO)
+			_place_ally("finral", Vector3(-5.0, 0.0, -11.8), Vector3.ZERO)
+			_place_ally("yuno", Vector3(5.0, 0.0, -11.8), Vector3.ZERO)
+		"bulls_exterior":
+			_place_ally("noelle", Vector3(-8.4, 0.0, -7.8), Vector3.ZERO)
+			_place_ally("magna", Vector3(8.4, 0.0, -7.8), Vector3.ZERO)
+			_place_ally("luck", Vector3(-10.8, 0.0, -3.8), Vector3.ZERO)
+			_place_ally("vanessa", Vector3(10.8, 0.0, -3.8), Vector3.ZERO)
+			_place_ally("finral", Vector3(0.0, 0.0, -11.4), Vector3.ZERO)
+		"dungeon":
+			_place_ally("yuno", Vector3(-8.2, 0.0, -6.6), Vector3.ZERO)
+			_place_ally("klaus", Vector3(-10.2, 0.0, -3.6), Vector3.ZERO)
+			_place_ally("mimosa", Vector3(8.2, 0.0, -6.6), Vector3.ZERO)
+			_place_ally("luck", Vector3(10.2, 0.0, -3.6), Vector3.ZERO)
+			_place_ally("noelle", Vector3(-6.2, 0.0, -9.2), Vector3.ZERO)
+		"royal_capital":
+			_place_ally("yuno", Vector3(-7.6, 0.0, -8.0), Vector3.ZERO)
+			_place_ally("klaus", Vector3(-10.4, 0.0, -7.0), Vector3.ZERO)
+			_place_ally("mimosa", Vector3(-5.2, 0.0, -10.0), Vector3.ZERO)
+			_place_ally("noelle", Vector3(7.6, 0.0, -8.0), Vector3.ZERO)
+			_place_ally("yami", Vector3(10.4, 0.0, -7.0), Vector3.ZERO)
+
 func _place_building(id: String, pos: Vector3, yaw: float = 0.0, scl: float = 1.0) -> void:
 	var path: String = "res://assets/models/buildings/%s.glb" % id
 	if not ResourceLoader.exists(path):
 		return
-	var packed: PackedScene = load(path) as PackedScene
-	if packed == null:
+	var res: Resource = ResourceLoader.load(path)
+	if not (res is PackedScene):
 		return
-	var inst: Node3D = packed.instantiate() as Node3D
-	if inst == null:
+	var packed: PackedScene = res
+	var inst: Node = packed.instantiate()
+	if not (inst is Node3D):
 		return
-	inst.position = pos
-	inst.rotation.y = yaw
-	inst.scale = Vector3.ONE * scl
-	add_child(inst)
+	var bld: Node3D = inst
+	bld.position = pos
+	bld.rotation.y = yaw
+	bld.scale = Vector3.ONE * scl
+	add_child(bld)
 
 func _add_disc_floor(radius: float, color: Color, y_pos: float = -0.1, roughness: float = 0.9) -> void:
 	var m: MeshInstance3D = MeshInstance3D.new()
@@ -226,9 +368,9 @@ func _apply_atmosphere(preset: Dictionary) -> void:
 		return
 	var env: Environment = world_env.environment
 	env.fog_enabled = bool(preset["fog_enabled"])
-	env.fog_light_color = preset["fog_color"] as Color
+	env.fog_light_color = preset["fog_color"]
 	env.fog_density = float(preset["fog_density"])
-	env.ambient_light_color = preset["ambient_color"] as Color
+	env.ambient_light_color = preset["ambient_color"]
 	env.ambient_light_energy = float(preset["ambient_energy"])
 
 func _build_ground_collider(radius: float) -> void:
@@ -256,14 +398,16 @@ func _build_dynamic_saussy_vfx(is_saussy: bool) -> void:
 
 	var spires_path: String = "res://assets/models/props/heath_ice_spires.glb"
 	if ResourceLoader.exists(spires_path):
-		var sp_packed: PackedScene = load(spires_path) as PackedScene
-		if sp_packed != null:
+		var sp_res: Resource = ResourceLoader.load(spires_path)
+		if sp_res is PackedScene:
+			var sp_packed: PackedScene = sp_res
 			ice_spires.add_child(sp_packed.instantiate())
 
 	var dome_path: String = "res://assets/models/props/sea_dragon_dome.glb"
 	if ResourceLoader.exists(dome_path):
-		var dome_packed: PackedScene = load(dome_path) as PackedScene
-		if dome_packed != null:
+		var d_res: Resource = ResourceLoader.load(dome_path)
+		if d_res is PackedScene:
+			var dome_packed: PackedScene = d_res
 			sea_dragon_dome.add_child(dome_packed.instantiate())
 
 	snow_particles = CPUParticles3D.new()

@@ -18,6 +18,7 @@ var spin_speed: float = 8.0
 var age: float = 0.0
 
 var element_colors: Dictionary = {
+	"chain": Color(0.72, 0.77, 0.86, 1.0),
 	"wind": Color(0.298, 0.902, 0.651, 1.0),
 	"bronze": Color(0.788, 0.514, 0.239, 1.0),
 	"fire": Color(1.0, 0.42, 0.208, 1.0),
