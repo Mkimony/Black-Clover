@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { GLTFExporter } from 'three/examples/jsm/exporters/GLTFExporter.js';
 import { SoundEngine } from './audio';
 import { ChainMagicSystem } from './chains';
 import {
@@ -39,7 +38,6 @@ import {
   CharacterRig,
   ChoiceOption,
   EnemyState,
-  ExportableAssetId,
   GameController,
   HudSnapshot,
   RoamPlace,
@@ -8322,78 +8320,6 @@ export function createAstaGame(
         w: Math.round(rect.width),
         h: Math.round(rect.height),
       };
-    },
-    exportGlbAsset: async (assetId: ExportableAssetId) => {
-      const targetMap: Record<ExportableAssetId, THREE.Object3D> = {
-        asta: CA.root,
-        yuno: CY.root,
-        lily: Lily.root,
-        orsi: Orsi.root,
-        magna: CMagna.root,
-        sekke: CS.root,
-        noelle: CNoelle.root,
-        yami: CYa.root,
-        heath: CHeath.root,
-        lotus: CLotus.root,
-        mars: CMars.root,
-        revchi: CE.root,
-        klaus: CKlaus.root,
-        mimosa: CMimosa.root,
-        luck: CLuck.root,
-        vanessa: CVanessa.root,
-        finral: CFinral.root,
-        saussy_village: world.saussyGroup,
-        colosseum: world.coloGroup,
-        hage: world.hageGroup,
-        capital: world.capitalGroup,
-        bulls_hall: world.bullsGroup,
-        bulls_ext: world.bullsExtGroup,
-        dungeon: world.dungeonGroup,
-      };
-      const source = targetMap[assetId];
-      if (!source) return;
-      const clone = source.clone(true);
-      clone.visible = true;
-      clone.position.set(0, 0, 0);
-      clone.rotation.set(0, 0, 0);
-      clone.scale.setScalar(1);
-      // Remove Sprite / Light helpers so Godot 4.8 imports pure PBR meshes cleanly
-      const toRemove: THREE.Object3D[] = [];
-      clone.traverse((obj) => {
-        obj.visible = true;
-        if (obj instanceof THREE.Sprite || obj instanceof THREE.Light || obj instanceof THREE.Points) {
-          toRemove.push(obj);
-        }
-      });
-      toRemove.forEach((obj) => obj.parent?.remove(obj));
-      clone.updateMatrixWorld(true);
-
-      const exporter = new GLTFExporter();
-      const buffer = await new Promise<ArrayBuffer>((resolve, reject) => {
-        exporter.parse(
-          clone,
-          (result) => {
-            if (result instanceof ArrayBuffer) {
-              resolve(result);
-            } else {
-              const encoded = new TextEncoder().encode(JSON.stringify(result));
-              resolve(encoded.buffer);
-            }
-          },
-          (err) => reject(err),
-          { binary: true, onlyVisible: false },
-        );
-      });
-      const blob = new Blob([buffer], { type: 'model/gltf-binary' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${assetId}.glb`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showSaveNotice(`Exported ${assetId}.glb`);
     },
     pressKey: (key: string) => handleKeyDown(key),
     releaseKey: (key: string) => handleKeyUp(key),

@@ -163,32 +163,6 @@ export interface HudSnapshot {
   titleLocationFade: boolean;
 }
 
-export type ExportableAssetId =
-  | 'asta'
-  | 'yuno'
-  | 'lily'
-  | 'orsi'
-  | 'magna'
-  | 'sekke'
-  | 'noelle'
-  | 'yami'
-  | 'heath'
-  | 'lotus'
-  | 'mars'
-  | 'revchi'
-  | 'klaus'
-  | 'mimosa'
-  | 'luck'
-  | 'vanessa'
-  | 'finral'
-  | 'saussy_village'
-  | 'colosseum'
-  | 'hage'
-  | 'capital'
-  | 'bulls_hall'
-  | 'bulls_ext'
-  | 'dungeon';
-
 export interface GameController {
   startChapter1: () => void;
   startChapter2: () => void;
@@ -212,7 +186,6 @@ export interface GameController {
   toggleCameraMode: () => void;
   toggleReducedShake: () => void;
   setMinimapRect: (rect: { x: number; y: number; width: number; height: number } | null) => void;
-  exportGlbAsset: (assetId: ExportableAssetId) => Promise<void>;
   pressKey: (key: string) => void;
   releaseKey: (key: string) => void;
   triggerAttack: () => void;

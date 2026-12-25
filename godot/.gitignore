@@ -1,6 +1,0 @@
-# Godot 4.8+ specific ignores
-.godot/
-/android/
-export_presets.cfg
-*.translation
-*.import
